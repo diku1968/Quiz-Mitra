@@ -343,8 +343,8 @@ test('UI/Architecture: all 14 HTML5 pages exist with viewport meta, skip link, e
     assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1\.0"/i, `${page} missing viewport`);
     assert.match(html, /class="skip-link"/, `${page} missing skip-link`);
     assert.match(html, /<script type="module" src="\.\/js\/pages\/.+\.js"><\/script>/, `${page} missing external ES module`);
-    // Ensure no inline scripts (except module src tags)
-    const inlineScriptMatch = html.match(/<script(?![^>]*\bsrc=)[^>]*>/i);
+    // Ensure no executable inline scripts (only external module src tags and declarative importmap JSON)
+    const inlineScriptMatch = html.match(/<script(?![^>]*(\bsrc=|type="importmap"))[^>]*>/i);
     assert.equal(inlineScriptMatch, null, `${page} must not contain inline scripts`);
     // Ensure zero React/Vue/Next references
     assert.doesNotMatch(html, /react-dom|__NEXT_DATA__|vue\.global/i, `${page} should be pure HTML5/Vanilla JS`);

@@ -242,7 +242,7 @@ test('Import 9-13: SQL RPC supports new & existing quiz append, enforces admin-o
  * 5. GITHUB PAGES SUBPATH RELATIVE PATH COMPLIANCE
  * ========================================================================== */
 
-test('GitHub Pages Subpath: vite base is relative, zero <base> tags, and all HTML links use ./ paths', () => {
+test('GitHub Pages Subpath: vite base is relative, zero <base> tags, importmap present, and all HTML links use ./ paths', () => {
   const viteConfig = fs.readFileSync('vite.config.ts', 'utf8');
   assert.match(viteConfig, /base:\s*['"]\.\/['"]/);
 
@@ -251,5 +251,16 @@ test('GitHub Pages Subpath: vite base is relative, zero <base> tags, and all HTM
     assert.doesNotMatch(html, /<base\b/i, `${page} must not contain a <base> tag`);
     assert.doesNotMatch(html, /(href|src)="\/(css|js|src|assets|[a-z-]+\.html)/i, `${page} contains a root-relative path`);
     assert.match(html, /href="\.\/css\/tokens\.css"/, `${page} missing relative ./css/tokens.css`);
+    assert.match(html, /<script type="importmap">/i, `${page} missing browser importmap`);
+    assert.match(
+      html,
+      /"@supabase\/supabase-js":\s*"https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2\/\+esm"/,
+      `${page} missing @supabase/supabase-js CDN importmap entry`,
+    );
+    assert.match(
+      html,
+      /"xlsx":\s*"https:\/\/cdn\.jsdelivr\.net\/npm\/xlsx@0\.18\.5\/\+esm"/,
+      `${page} missing xlsx CDN importmap entry`,
+    );
   }
 });

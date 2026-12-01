@@ -1,4 +1,6 @@
-import * as XLSX from 'xlsx';
+import * as XLSXNamespace from 'xlsx';
+
+const XLSX = XLSXNamespace?.read ? XLSXNamespace : XLSXNamespace?.default || XLSXNamespace;
 
 export const IMPORT_ALLOWED_POINTS = [500, 1000, 1500, 2000];
 export const IMPORT_ALLOWED_TIMERS = [5, 10, 15, 20, 30, 60];
