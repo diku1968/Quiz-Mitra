@@ -394,7 +394,7 @@ async function handleSave(targetStatus) {
   }
 
   if (!activeUser) {
-    window.location.href = '/login.html';
+    window.location.href = './login.html';
     return;
   }
 
@@ -844,7 +844,7 @@ importSaveDbBtn?.addEventListener('click', async () => {
     return;
   }
 
-  const playUrl = `/play.html?quiz=${encodeURIComponent(saved.id)}`;
+  const playUrl = `./play.html?quiz=${encodeURIComponent(saved.id)}`;
   showImportAlert(
     `Success! Quiz "${saved.title}" saved & published to Supabase (Quiz ID: ${saved.id}).`,
     'success',
@@ -855,7 +855,7 @@ importSaveDbBtn?.addEventListener('click', async () => {
   if (importSuccessActions) {
     clear(importSuccessActions);
     importSuccessActions.append(
-      el('a', {href: '/dashboard.html', className: 'btn btn-secondary btn-sm', text: 'Go to Dashboard'}),
+      el('a', {href: './dashboard.html', className: 'btn btn-secondary btn-sm', text: 'Go to Dashboard'}),
       el('a', {href: playUrl, className: 'btn btn-primary btn-sm', text: 'Open Play Link'}),
     );
     importSuccessActions.classList.remove('hidden');
@@ -875,7 +875,7 @@ async function initCreator() {
     return;
   }
   if (!user) {
-    window.location.href = '/login.html';
+    window.location.href = './login.html';
     return;
   }
   activeUser = user;

@@ -110,7 +110,7 @@ form?.addEventListener('submit', async (event) => {
   }
 
   if (!isSupabaseConfigured()) {
-    window.location.href = `/game-screen.html?pin=${encodeURIComponent(pin)}&nickname=${encodeURIComponent(nickname)}`;
+    window.location.href = `./game-screen.html?pin=${encodeURIComponent(pin)}&nickname=${encodeURIComponent(nickname)}`;
     return;
   }
 
@@ -143,6 +143,6 @@ form?.addEventListener('submit', async (event) => {
     reconnectToken: data.reconnectToken,
   });
 
-  window.location.href = `/game-screen.html?game=${encodeURIComponent(data.game.id)}&pin=${encodeURIComponent(data.game.pin)}`;
+  window.location.href = `./game-screen.html?game=${encodeURIComponent(data.game.id)}&pin=${encodeURIComponent(data.game.pin)}`;
 });
 

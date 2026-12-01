@@ -114,7 +114,7 @@ async function loadProfile() {
     return;
   }
   if (!user) {
-    window.location.href = '/login.html';
+    window.location.href = './login.html';
     return;
   }
 
@@ -185,7 +185,7 @@ logoutBtn?.addEventListener('click', async () => {
     showProfileAlert(error, 'error');
     return;
   }
-  window.location.href = '/index.html';
+  window.location.href = './index.html';
 });
 
 loadProfile();

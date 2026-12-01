@@ -271,7 +271,7 @@ async function finishQuiz() {
       } catch {
         // Ignore storage errors.
       }
-      window.location.href = `/results.html?mode=self_play&quiz=${encodeURIComponent(state.quiz.id)}`;
+      window.location.href = `./results.html?mode=self_play&quiz=${encodeURIComponent(state.quiz.id)}`;
       return;
     }
     showToast(error || 'Showing local summary (server result save failed).', 'error');
@@ -292,7 +292,7 @@ async function finishQuiz() {
   } catch {
     // Ignore.
   }
-  window.location.href = `/results.html?mode=self_play&quiz=${encodeURIComponent(state.quiz.id)}`;
+  window.location.href = `./results.html?mode=self_play&quiz=${encodeURIComponent(state.quiz.id)}`;
 }
 
 function renderReportForm() {
@@ -358,7 +358,7 @@ function render() {
         title: 'Quiz unavailable',
         message: 'This quiz could not be loaded or may be private.',
         actionLabel: 'Browse Public Quizzes',
-        actionHref: '/discover.html',
+        actionHref: './discover.html',
       }),
     );
     return;
@@ -389,7 +389,7 @@ function render() {
             text: 'Start Self Play',
             onClick: () => startQuestion(0),
           }),
-          el('a', {href: '/discover.html', className: 'btn btn-secondary btn-lg', text: 'Back to Discover'}),
+          el('a', {href: './discover.html', className: 'btn btn-secondary btn-lg', text: 'Back to Discover'}),
         ]),
         renderReportForm(),
       ]),

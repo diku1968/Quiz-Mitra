@@ -40,7 +40,7 @@ async function initResults() {
             title: 'Match summary unavailable',
             message: error || 'Could not load final live standings.',
             actionLabel: 'Join Another Game',
-            actionHref: '/join.html',
+            actionHref: './join.html',
           }),
         );
         return;
@@ -56,8 +56,8 @@ async function initResults() {
             el('p', {className: 'text-secondary', text: `${summary.quizTitle} · PIN ${summary.pin}`}),
           ]),
           el('div', {className: 'cluster'}, [
-            el('a', {href: '/join.html', className: 'btn btn-primary', text: 'Join Another Game'}),
-            el('a', {href: '/discover.html', className: 'btn btn-secondary', text: 'Discover Quizzes'}),
+            el('a', {href: './join.html', className: 'btn btn-primary', text: 'Join Another Game'}),
+            el('a', {href: './discover.html', className: 'btn btn-secondary', text: 'Discover Quizzes'}),
           ]),
         ]),
         renderPodium(summary.leaderboard || []),
@@ -107,8 +107,8 @@ async function initResults() {
             }),
           ]),
           el('div', {className: 'cluster'}, [
-            el('a', {href: `/play.html?quiz=${encodeURIComponent(data.quizId)}`, className: 'btn btn-primary', text: 'Retry Quiz'}),
-            el('a', {href: '/discover.html', className: 'btn btn-secondary', text: 'More Quizzes'}),
+            el('a', {href: `./play.html?quiz=${encodeURIComponent(data.quizId)}`, className: 'btn btn-primary', text: 'Retry Quiz'}),
+            el('a', {href: './discover.html', className: 'btn btn-secondary', text: 'More Quizzes'}),
           ]),
         ]),
         el('div', {className: 'grid-3'}, [

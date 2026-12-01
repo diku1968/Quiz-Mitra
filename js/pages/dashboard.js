@@ -113,8 +113,8 @@ function renderMultiplayerWinners(winners) {
 
   for (const item of winners) {
     const resultsHref = item.id && !String(item.id).startsWith('mock-')
-      ? `/results.html?mode=live&game=${encodeURIComponent(item.id)}`
-      : '/results.html?mode=live';
+      ? `./results.html?mode=live&game=${encodeURIComponent(item.id)}`
+      : './results.html?mode=live';
 
     winnersGrid.appendChild(
       el('article', {className: 'winner-card'}, [
@@ -254,7 +254,7 @@ async function initDashboard() {
 
   const callbackResult = await completeAuthRedirectFromUrl();
   if (callbackResult.confirmedNeedsSignIn) {
-    window.location.href = '/login.html?confirmed=1';
+    window.location.href = './login.html?confirmed=1';
     return;
   }
   if (callbackResult.error) {
@@ -274,7 +274,7 @@ async function initDashboard() {
     return;
   }
   if (!user) {
-    window.location.href = '/login.html';
+    window.location.href = './login.html';
     return;
   }
 

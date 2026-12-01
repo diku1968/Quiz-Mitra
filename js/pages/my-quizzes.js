@@ -84,7 +84,7 @@ function renderQuizCards(quizzes, totalCount) {
         title: 'No quizzes found in this view',
         message: 'Create a new multilingual quiz in English, Hindi, or Gujarati to host live or share in Self Play.',
         actionLabel: 'Create Quiz',
-        actionHref: '/create-quiz.html',
+        actionHref: './create-quiz.html',
       }),
     );
     return;
@@ -95,13 +95,13 @@ function renderQuizCards(quizzes, totalCount) {
     const isPublished = quiz.status === 'published';
     const actions = el('div', {className: 'cluster'}, [
       el('a', {
-        href: `/create-quiz.html?edit=${encodeURIComponent(quiz.id)}`,
+        href: `./create-quiz.html?edit=${encodeURIComponent(quiz.id)}`,
         className: 'btn btn-secondary btn-sm',
         text: 'Edit',
       }),
       isPublished
         ? el('a', {
-            href: `/host.html?quiz=${encodeURIComponent(quiz.id)}`,
+            href: `./host.html?quiz=${encodeURIComponent(quiz.id)}`,
             className: 'btn btn-primary btn-sm',
             text: 'Host',
           })
@@ -254,7 +254,7 @@ async function initMyQuizzes() {
     return;
   }
   if (!user) {
-    window.location.href = '/login.html';
+    window.location.href = './login.html';
     return;
   }
 

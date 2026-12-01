@@ -52,24 +52,24 @@ export function mountAppShell({activePage = '', arenaMode = false} = {}) {
   }
 
   const navItems = [
-    {href: '/discover.html', label: 'Discover', id: 'discover'},
-    {href: '/join.html', label: 'Join Game', id: 'join'},
-    {href: '/create-quiz.html', label: 'Create', id: 'create-quiz'},
-    {href: '/dashboard.html', label: 'Dashboard', id: 'dashboard'},
+    {href: './discover.html', label: 'Discover', id: 'discover'},
+    {href: './join.html', label: 'Join Game', id: 'join'},
+    {href: './create-quiz.html', label: 'Create', id: 'create-quiz'},
+    {href: './dashboard.html', label: 'Dashboard', id: 'dashboard'},
   ];
 
   const drawerLinks = [
-    {href: '/index.html', label: 'Home', id: 'index'},
-    {href: '/discover.html', label: 'Discover Quizzes', id: 'discover'},
-    {href: '/join.html', label: 'Join Live Game', id: 'join'},
-    {href: '/host.html', label: 'Host Live Game', id: 'host'},
-    {href: '/create-quiz.html', label: 'Create Quiz', id: 'create-quiz'},
-    {href: '/my-quizzes.html', label: 'My Quizzes', id: 'my-quizzes'},
-    {href: '/dashboard.html', label: 'Dashboard', id: 'dashboard'},
-    {href: '/profile.html', label: 'Profile', id: 'profile'},
-    {href: '/admin.html', label: 'Admin', id: 'admin', adminOnly: true},
-    {href: '/login.html', label: 'Sign In', id: 'login', guestOnly: true},
-    {href: '/signup.html', label: 'Create Account', id: 'signup', guestOnly: true},
+    {href: './index.html', label: 'Home', id: 'index'},
+    {href: './discover.html', label: 'Discover Quizzes', id: 'discover'},
+    {href: './join.html', label: 'Join Live Game', id: 'join'},
+    {href: './host.html', label: 'Host Live Game', id: 'host'},
+    {href: './create-quiz.html', label: 'Create Quiz', id: 'create-quiz'},
+    {href: './my-quizzes.html', label: 'My Quizzes', id: 'my-quizzes'},
+    {href: './dashboard.html', label: 'Dashboard', id: 'dashboard'},
+    {href: './profile.html', label: 'Profile', id: 'profile'},
+    {href: './admin.html', label: 'Admin', id: 'admin', adminOnly: true},
+    {href: './login.html', label: 'Sign In', id: 'login', guestOnly: true},
+    {href: './signup.html', label: 'Create Account', id: 'signup', guestOnly: true},
   ];
 
   const headerMount = document.getElementById('site-header');
@@ -112,10 +112,10 @@ export function mountAppShell({activePage = '', arenaMode = false} = {}) {
 
     primaryCtaNode =
       activePage === 'login'
-        ? el('a', {href: '/signup.html', className: 'btn btn-primary btn-sm', text: 'Sign Up'})
-        : el('a', {href: '/login.html', className: 'btn btn-primary btn-sm', text: 'Sign In'});
+        ? el('a', {href: './signup.html', className: 'btn btn-primary btn-sm', text: 'Sign Up'})
+        : el('a', {href: './login.html', className: 'btn btn-primary btn-sm', text: 'Sign In'});
 
-    const brandNode = el('a', {href: '/index.html', className: 'brand-link', 'aria-label': CONFIG.APP_NAME}, [
+    const brandNode = el('a', {href: './index.html', className: 'brand-link', 'aria-label': CONFIG.APP_NAME}, [
       createBrandLogo(),
       el('span', {className: 'brand-text-wrap'}, [
         el('span', {className: 'brand-presenter', text: CONFIG.BRAND_PRESENTER}),
@@ -151,7 +151,7 @@ export function mountAppShell({activePage = '', arenaMode = false} = {}) {
         if (user) {
           const displayLabel = profile?.display_name ? profile.display_name.slice(0, 18) : 'Profile';
           const avatarSrc = profile?.avatar_url || loadLocalPlayerAvatar();
-          primaryCtaNode.setAttribute('href', '/profile.html');
+          primaryCtaNode.setAttribute('href', './profile.html');
           primaryCtaNode.className = 'btn btn-primary btn-sm header-profile-btn';
           clear(primaryCtaNode);
           primaryCtaNode.append(
@@ -159,7 +159,7 @@ export function mountAppShell({activePage = '', arenaMode = false} = {}) {
             el('span', {text: displayLabel}),
           );
         } else {
-          primaryCtaNode.setAttribute('href', activePage === 'login' ? '/signup.html' : '/login.html');
+          primaryCtaNode.setAttribute('href', activePage === 'login' ? './signup.html' : './login.html');
           primaryCtaNode.className = 'btn btn-primary btn-sm';
           primaryCtaNode.textContent = activePage === 'login' ? 'Sign Up' : 'Sign In';
         }
@@ -209,12 +209,12 @@ export function mountAppShell({activePage = '', arenaMode = false} = {}) {
           ]),
         ]),
         el('nav', {className: 'footer-links', 'aria-label': 'Footer navigation'}, [
-          el('a', {href: '/discover.html', text: 'Discover'}),
-          el('a', {href: '/join.html', text: 'Join PIN'}),
-          el('a', {href: '/host.html', text: 'Host'}),
-          el('a', {href: '/my-quizzes.html', text: 'My Quizzes'}),
-          el('a', {href: '/profile.html', text: 'Profile'}),
-          el('a', {href: '/admin.html', text: 'Admin'}),
+          el('a', {href: './discover.html', text: 'Discover'}),
+          el('a', {href: './join.html', text: 'Join PIN'}),
+          el('a', {href: './host.html', text: 'Host'}),
+          el('a', {href: './my-quizzes.html', text: 'My Quizzes'}),
+          el('a', {href: './profile.html', text: 'Profile'}),
+          el('a', {href: './admin.html', text: 'Admin'}),
         ]),
       ]),
     ]);
@@ -301,9 +301,9 @@ export function renderQuizCard(quiz, {showHostAction = true, customActions = nul
   ]);
 
   const defaultActions = el('div', {className: 'cluster'}, [
-    el('a', {href: `/play.html?quiz=${encodeURIComponent(quiz.id)}`, className: 'btn btn-primary btn-sm', text: 'Self Play'}),
+    el('a', {href: `./play.html?quiz=${encodeURIComponent(quiz.id)}`, className: 'btn btn-primary btn-sm', text: 'Self Play'}),
     showHostAction
-      ? el('a', {href: `/host.html?quiz=${encodeURIComponent(quiz.id)}`, className: 'btn btn-secondary btn-sm', text: 'Host Live'})
+      ? el('a', {href: `./host.html?quiz=${encodeURIComponent(quiz.id)}`, className: 'btn btn-secondary btn-sm', text: 'Host Live'})
       : null,
   ]);
 

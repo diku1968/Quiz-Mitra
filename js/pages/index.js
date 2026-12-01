@@ -33,7 +33,7 @@ if (pinForm) {
       pinInput?.focus();
       return;
     }
-    window.location.href = `/join.html?pin=${encodeURIComponent(pin)}`;
+    window.location.href = `./join.html?pin=${encodeURIComponent(pin)}`;
   });
 }
 

@@ -39,18 +39,18 @@ export function getSupabaseConfig() {
   const url = readEnvValue('VITE_SUPABASE_URL');
   const publishableKey = readEnvValue('VITE_SUPABASE_PUBLISHABLE_KEY');
   const envSiteUrl = readEnvValue('VITE_SITE_URL').replace(/\/$/, '');
-  const browserOrigin =
+  const browserBaseUrl =
     typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null'
-      ? window.location.origin.replace(/\/$/, '')
+      ? `${window.location.origin.replace(/\/$/, '')}${String(window.location.pathname || '').replace(/\/[^/]*$/, '')}`
       : '';
 
   // Prevent stale localhost URLs (e.g. localhost:5173) from breaking email confirmation links
-  // when running on another local port (e.g. :3000), AI Studio preview, or Cloudflare Pages.
+  // when running on another local port (e.g. :3000), AI Studio preview, or GitHub Pages subpaths.
   const useBrowserOrigin =
-    Boolean(browserOrigin) &&
-    (!envSiteUrl || isPlaceholder(envSiteUrl) || (isLocalhostUrl(envSiteUrl) && envSiteUrl !== browserOrigin));
+    Boolean(browserBaseUrl) &&
+    (!envSiteUrl || isPlaceholder(envSiteUrl) || (isLocalhostUrl(envSiteUrl) && envSiteUrl !== browserBaseUrl));
 
-  const siteUrl = useBrowserOrigin ? browserOrigin : envSiteUrl || browserOrigin;
+  const siteUrl = useBrowserOrigin ? browserBaseUrl : envSiteUrl || browserBaseUrl;
   return {url, publishableKey, siteUrl};
 }
 

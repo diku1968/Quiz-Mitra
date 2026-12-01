@@ -1,10 +1,10 @@
 import {CONFIG} from '../core/config.js';
 
 export const ASSETS = Object.freeze({
-  hero: '/src/assets/images/hero_quizmitra_arena_1796012006579.jpg',
-  science: '/src/assets/images/cover_science_cosmos_1796012008923.jpg',
-  heritage: '/src/assets/images/cover_india_heritage_1796012008448.jpg',
-  math: '/src/assets/images/cover_math_logic_1796012009734.jpg',
+  hero: './src/assets/images/hero_quizmitra_arena_1796012006579.jpg',
+  science: './src/assets/images/cover_science_cosmos_1796012008923.jpg',
+  heritage: './src/assets/images/cover_india_heritage_1796012008448.jpg',
+  math: './src/assets/images/cover_math_logic_1796012009734.jpg',
 });
 
 export const MOCK_CATEGORIES = [

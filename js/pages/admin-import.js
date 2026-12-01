@@ -1155,14 +1155,14 @@ export function renderAdminImportPanel({container, state, quizzes, categories, o
       el('div', {className: 'cluster'}, [
         !sum.previewMode && sum.quizId
           ? el('a', {
-              href: `/create-quiz.html?id=${encodeURIComponent(sum.quizId)}`,
+              href: `./create-quiz.html?id=${encodeURIComponent(sum.quizId)}`,
               className: 'btn btn-secondary btn-sm',
               text: 'Open in Quiz Creator',
             })
           : null,
         !sum.previewMode && sum.quizId
           ? el('a', {
-              href: `/play.html?quiz=${encodeURIComponent(sum.quizId)}`,
+              href: `./play.html?quiz=${encodeURIComponent(sum.quizId)}`,
               className: 'btn btn-accent btn-sm',
               text: 'Play Quiz',
             })

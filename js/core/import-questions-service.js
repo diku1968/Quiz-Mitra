@@ -161,7 +161,12 @@ async function fallbackRlsImport({
       quiz_id: targetQuizId,
       position: startPos + idx,
       question_text: q.question_text,
-      options: q.options,
+      options: [
+        {id: 'a', text: q.option_a},
+        {id: 'b', text: q.option_b},
+        {id: 'c', text: q.option_c},
+        {id: 'd', text: q.option_d},
+      ],
       timer_seconds: q.timer_seconds,
       points: q.points,
     }));
@@ -342,10 +347,12 @@ export async function commitAdminQuestionImport({
       onProgress?.(100, 'Import completed atomically.');
       return {
         summary: {
-          quizId: result.quiz_id,
-          quizTitle: mode === 'new' ? sanitizeCellText(newQuiz.title, 140) : newQuiz?.existingTitle || 'Existing Quiz',
-          importedCount: Number(result.inserted_count || rpcQuestions.length),
-          skippedDuplicates: skippedDuplicates + Number(result.skipped_count || 0),
+          quizId: result.quizId || result.quiz_id,
+          quizTitle:
+            result.quizTitle ||
+            (mode === 'new' ? sanitizeCellText(newQuiz.title, 140) : newQuiz?.existingTitle || 'Existing Quiz'),
+          importedCount: Number(result.importedCount ?? result.inserted_count ?? rpcQuestions.length),
+          skippedDuplicates: skippedDuplicates + Number(result.skippedDuplicates ?? result.skipped_count ?? 0),
           excludedInvalid,
           usedRpc: true,
           previewMode: false,

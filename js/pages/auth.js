@@ -70,7 +70,7 @@ async function initAuthPage() {
   if (!isRecoveryMode) {
     const {session} = await getSession();
     if (session?.user) {
-      window.location.href = '/dashboard.html';
+      window.location.href = './dashboard.html';
     }
   }
 }
@@ -112,7 +112,7 @@ form?.addEventListener('submit', async (event) => {
       return;
     }
     if (data?.session) {
-      window.location.href = '/dashboard.html';
+      window.location.href = './dashboard.html';
     } else {
       showAlert('Account created! Please check your email inbox to confirm your address before signing in.', 'success');
     }
@@ -126,7 +126,7 @@ form?.addEventListener('submit', async (event) => {
     showAlert(error, 'error');
     return;
   }
-  window.location.href = '/dashboard.html';
+  window.location.href = './dashboard.html';
 });
 
 resetToggle?.addEventListener('click', () => {
@@ -173,7 +173,7 @@ recoveryForm?.addEventListener('submit', async (event) => {
   }
   showAlert('Password updated successfully. Redirecting to your dashboard...', 'success');
   window.setTimeout(() => {
-    window.location.href = '/dashboard.html';
+    window.location.href = './dashboard.html';
   }, 1200);
 });
 

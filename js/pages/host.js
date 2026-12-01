@@ -181,12 +181,12 @@ function renderStage() {
         el('div', {className: 'cluster', style: 'justify-content: center;'}, [
           el('a', {
             href: hostState.gameId
-              ? `/results.html?mode=live&game=${encodeURIComponent(hostState.gameId)}`
-              : '/results.html?mode=live',
+              ? `./results.html?mode=live&game=${encodeURIComponent(hostState.gameId)}`
+              : './results.html?mode=live',
             className: 'btn btn-primary',
             text: 'Open Shareable Results Page',
           }),
-          el('a', {href: '/dashboard.html', className: 'btn btn-secondary', text: 'Back to Dashboard'}),
+          el('a', {href: './dashboard.html', className: 'btn btn-secondary', text: 'Back to Dashboard'}),
         ]),
       ]),
     );
@@ -198,7 +198,7 @@ function renderStage() {
       el('div', {className: 'stack-md', style: 'text-align: center; padding-block: 2rem;'}, [
         el('h2', {text: 'Game Cancelled'}),
         el('p', {className: 'text-on-dark-muted', text: 'This live session has been closed and Realtime channels disconnected.'}),
-        el('a', {href: '/my-quizzes.html', className: 'btn btn-primary', text: 'Choose Another Quiz'}),
+        el('a', {href: './my-quizzes.html', className: 'btn btn-primary', text: 'Choose Another Quiz'}),
       ]),
     );
     return;
@@ -396,7 +396,7 @@ async function createAndAttachLiveGame(quizId) {
         title: 'Could not create live game',
         message: error || 'Please choose a published quiz.',
         actionLabel: 'Back to My Quizzes',
-        actionHref: '/my-quizzes.html',
+        actionHref: './my-quizzes.html',
       }),
     );
     return;
@@ -443,7 +443,7 @@ async function initHost() {
     return;
   }
   if (!user) {
-    window.location.href = '/login.html';
+    window.location.href = './login.html';
     return;
   }
 
@@ -475,7 +475,7 @@ async function initHost() {
         title: 'No published quizzes available',
         message: 'Publish a quiz first before hosting a live multiplayer game.',
         actionLabel: 'Create a Quiz',
-        actionHref: '/create-quiz.html',
+        actionHref: './create-quiz.html',
       }),
     );
     return;

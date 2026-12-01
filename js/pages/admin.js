@@ -3,6 +3,7 @@ import {getCurrentProfile, isAuthAvailable} from '../core/auth-service.js';
 import {$, clear, el} from '../core/dom.js';
 import {mountAppShell, renderStateBox, showToast} from '../core/ui.js';
 import {MOCK_ADMIN_REPORTS, MOCK_ADMIN_STATS, MOCK_ADMIN_USERS, MOCK_CATEGORIES, MOCK_QUIZZES} from '../data/mock-data.js';
+import {createInitialImportState, renderAdminImportPanel} from './admin-import.js';
 
 mountAppShell({activePage: 'admin'});
 
@@ -23,6 +24,7 @@ const adminState = {
   categories: MOCK_CATEGORIES,
   users: MOCK_ADMIN_USERS,
   reports: MOCK_ADMIN_REPORTS,
+  importState: createInitialImportState(),
 };
 
 function updateKpis() {
@@ -51,6 +53,7 @@ function renderTabs() {
   clear(tabsEl);
   const tabs = [
     {id: 'moderation', label: 'Quiz Moderation'},
+    {id: 'import', label: 'Import Questions'},
     {id: 'categories', label: 'Categories'},
     {id: 'users', label: 'Users'},
     {id: 'reports', label: 'Reports'},
@@ -74,6 +77,21 @@ function renderTabs() {
 function renderPanel() {
   if (!panelEl) return;
   clear(panelEl);
+
+  if (adminState.activeTab === 'import') {
+    renderAdminImportPanel({
+      container: panelEl,
+      state: adminState.importState,
+      quizzes: adminState.quizzes,
+      categories: adminState.categories,
+      onImportComplete: async () => {
+        if (liveMode) {
+          await refreshAdminDashboard({keepActivePanel: true});
+        }
+      },
+    });
+    return;
+  }
 
   if (adminState.activeTab === 'moderation') {
     const tbody = el(
@@ -285,10 +303,10 @@ function renderPanel() {
   );
 }
 
-async function refreshAdminDashboard() {
+async function refreshAdminDashboard({keepActivePanel = false} = {}) {
   const {data, error} = await callAdminModeration({action: 'get_dashboard'});
   if (error || !data) {
-    if (panelEl) {
+    if (panelEl && !keepActivePanel) {
       clear(panelEl);
       panelEl.appendChild(
         renderStateBox({
@@ -307,7 +325,9 @@ async function refreshAdminDashboard() {
   adminState.users = data.users || [];
   adminState.reports = data.reports || [];
   updateKpis();
-  renderPanel();
+  if (!keepActivePanel) {
+    renderPanel();
+  }
 }
 
 async function initAdmin() {
@@ -327,7 +347,7 @@ async function initAdmin() {
     return;
   }
   if (!user) {
-    window.location.href = '/login.html';
+    window.location.href = './login.html';
     return;
   }
   if (profile?.role !== 'admin') {
@@ -340,7 +360,7 @@ async function initAdmin() {
           title: 'Access Denied — Admin Only',
           message: 'Your account does not have Administrator privileges. All admin operations are enforced strictly on the server.',
           actionLabel: 'Return to Dashboard',
-          actionHref: '/dashboard.html',
+          actionHref: './dashboard.html',
         }),
       );
     }

@@ -159,7 +159,7 @@ function render() {
       el('div', {className: 'arena-card stack-md', style: 'text-align: center;'}, [
         el('h2', {text: 'Game Ended by Host'}),
         el('p', {className: 'text-on-dark-muted', text: 'This live session has ended.'}),
-        el('a', {href: '/join.html', className: 'btn btn-primary', text: 'Join Another Game'}),
+        el('a', {href: './join.html', className: 'btn btn-primary', text: 'Join Another Game'}),
       ]),
     );
     return;
@@ -189,12 +189,12 @@ function render() {
         el('div', {className: 'cluster', style: 'justify-content: center;'}, [
           el('a', {
             href: playerState.gameId
-              ? `/results.html?mode=live&game=${encodeURIComponent(playerState.gameId)}`
-              : '/results.html?mode=live',
+              ? `./results.html?mode=live&game=${encodeURIComponent(playerState.gameId)}`
+              : './results.html?mode=live',
             className: 'btn btn-primary',
             text: 'Full Match Summary',
           }),
-          el('a', {href: '/join.html', className: 'btn btn-secondary', text: 'Join Another Game'}),
+          el('a', {href: './join.html', className: 'btn btn-secondary', text: 'Join Another Game'}),
         ]),
       ]),
     );
@@ -300,7 +300,7 @@ async function initPlayerArena() {
           title: 'No active player session',
           message: 'Enter a 6-digit PIN and nickname to join a live game.',
           actionLabel: 'Join Live Game',
-          actionHref: '/join.html',
+          actionHref: './join.html',
         }),
       );
     }
@@ -324,7 +324,7 @@ async function initPlayerArena() {
           title: 'Could not reconnect to live game',
           message: error || 'The game may have already ended.',
           actionLabel: 'Join Another Game',
-          actionHref: '/join.html',
+          actionHref: './join.html',
         }),
       );
     }

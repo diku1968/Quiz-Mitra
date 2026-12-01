@@ -27,7 +27,9 @@ const SAFE_RASTER_DATA_URI = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]
 export function safeImageUrl(url) {
   if (!url || typeof url !== 'string') return '';
   const trimmed = url.trim();
-  if (trimmed.startsWith('/src/assets/') || trimmed.startsWith('/assets/')) return trimmed;
+  if (trimmed.startsWith('./src/assets/') || trimmed.startsWith('./assets/')) return trimmed;
+  if (trimmed.startsWith('/src/assets/') || trimmed.startsWith('/assets/')) return `.${trimmed}`;
+  if (trimmed.startsWith('src/assets/') || trimmed.startsWith('assets/')) return `./${trimmed}`;
   if (trimmed.length <= 120000 && SAFE_RASTER_DATA_URI.test(trimmed)) return trimmed;
   try {
     const parsed = new URL(trimmed);

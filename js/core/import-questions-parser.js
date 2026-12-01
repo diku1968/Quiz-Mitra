@@ -568,12 +568,10 @@ export function validateImportedRows(rows, existingQuestionTexts = []) {
 export function toRpcQuestionPayload(row) {
   return {
     question_text: sanitizeCellText(row.question, 500),
-    options: [
-      {id: 'a', text: sanitizeCellText(row.optionA, 140)},
-      {id: 'b', text: sanitizeCellText(row.optionB, 140)},
-      {id: 'c', text: sanitizeCellText(row.optionC, 140)},
-      {id: 'd', text: sanitizeCellText(row.optionD, 140)},
-    ],
+    option_a: sanitizeCellText(row.optionA, 140),
+    option_b: sanitizeCellText(row.optionB, 140),
+    option_c: sanitizeCellText(row.optionC, 140),
+    option_d: sanitizeCellText(row.optionD, 140),
     correct_option_id: String(row.correctAnswer || 'A').toLowerCase(),
     points: Number(row.points),
     timer_seconds: Number(row.timeLimit),

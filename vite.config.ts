@@ -27,6 +27,7 @@ const input = Object.fromEntries(
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [
       {
         name: 'copy-static-assets',
