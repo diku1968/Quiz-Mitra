@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Host Live Game — Dhiren Pathak Present Quiz Mitra</title>
+    <meta name="description" content="Host a live Dhiren Pathak Present Quiz Mitra multiplayer game with PIN lobby, countdown controls, live leaderboard, and winner podium." />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/pages.css" />
+  </head>
+  <body class="arena-body">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="site-header"></div>
+
+    <main id="main-content" class="arena-main">
+      <div class="container stack-lg">
+        <div class="between">
+          <div class="stack-sm">
+            <h1 id="host-quiz-title">Host Live Session</h1>
+            <p class="meta-line" style="color: var(--text-on-dark-muted);">
+              <span>Game State:</span>
+              <strong id="host-status-label" class="font-mono" style="color: #93c5fd;">WAITING</strong>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span id="host-player-count" class="tabular-nums">0 players joined</span>
+            </p>
+          </div>
+
+          <div class="cluster" role="group" aria-label="Host controls">
+            <button id="ctrl-start" type="button" class="btn btn-accent btn-sm">Start</button>
+            <button id="ctrl-pause" type="button" class="btn btn-warning btn-sm">Pause</button>
+            <button id="ctrl-resume" type="button" class="btn btn-primary btn-sm">Resume</button>
+            <button id="ctrl-reveal" type="button" class="btn btn-primary btn-sm">Reveal Answer</button>
+            <button id="ctrl-next" type="button" class="btn btn-secondary btn-sm">Next</button>
+            <button id="ctrl-skip" type="button" class="btn btn-ghost btn-sm">Skip</button>
+            <button id="ctrl-end" type="button" class="btn btn-danger btn-sm">End Game</button>
+          </div>
+        </div>
+
+        <div class="host-stage-grid">
+          <section id="host-stage" class="arena-card" aria-live="polite"></section>
+
+          <aside class="arena-card stack-md" aria-label="Joined players">
+            <h2>Lobby Roster</h2>
+            <ul id="host-roster" class="player-roster"></ul>
+          </aside>
+        </div>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+    <script type="module" src="/js/pages/host.js"></script>
+  </body>
+</html>

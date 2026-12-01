@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quiz Creator — Dhiren Pathak Present Quiz Mitra</title>
+    <meta name="description" content="Create, organize, preview, and publish multilingual quizzes on Dhiren Pathak Present Quiz Mitra." />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/pages.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="site-header"></div>
+
+    <main id="main-content">
+      <section class="page-head">
+        <div class="container between">
+          <div>
+            <h1>Quiz Creator</h1>
+            <p class="page-subtitle">Configure quiz details, questions, timers (5s–90s), points (500–2000), and explanations.</p>
+          </div>
+          <div class="cluster">
+            <button id="import-json-btn" type="button" class="btn btn-secondary">Import via JSON</button>
+            <button id="preview-quiz-btn" type="button" class="btn btn-secondary">Preview</button>
+            <button id="save-draft-btn" type="button" class="btn btn-secondary">Save Draft</button>
+            <button id="publish-quiz-btn" type="button" class="btn btn-primary">Publish Quiz</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container stack-lg">
+          <div id="creator-alert" class="form-alert is-info hidden" role="status"></div>
+
+          <div class="editor-layout">
+            <aside class="card stack-md" aria-label="Quiz settings">
+              <h2>Quiz Details</h2>
+              <div class="form-group">
+                <label class="form-label" for="quiz-title">Quiz Title</label>
+                <input id="quiz-title" type="text" class="input" maxlength="120" value="Solar System Essentials" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="quiz-description">Description</label>
+                <textarea id="quiz-description" class="textarea" maxlength="400">An introductory astronomy quiz for middle and high school learners.</textarea>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="quiz-category">Category</label>
+                <select id="quiz-category" class="select"></select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="quiz-language">Language</label>
+                <select id="quiz-language" class="select">
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                  <option value="gu">ગુજરાતી (Gujarati)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="quiz-visibility">Visibility</label>
+                <select id="quiz-visibility" class="select">
+                  <option value="public">Public (Discoverable &amp; Self Play)</option>
+                  <option value="private">Private (Owner &amp; Hosted PIN Only)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="quiz-cover-file">Cover Image (Optional)</label>
+                <input id="quiz-cover-file" type="file" class="input" accept="image/jpeg,image/png,image/webp" />
+                <span id="cover-file-status" class="field-hint">JPEG, PNG, or WebP. Automatically compressed to &le; 300 KB.</span>
+                <div id="cover-preview-wrap" class="cover-preview-box hidden"></div>
+              </div>
+            </aside>
+
+            <div class="stack-md">
+              <div class="between">
+                <h2>Questions</h2>
+                <button id="add-question-btn" type="button" class="btn btn-primary btn-sm">Add Question</button>
+              </div>
+              <div id="questions-editor-list" class="stack-md"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="preview-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+      <div class="modal-panel stack-md">
+        <div class="between">
+          <h2 id="preview-modal-title">Quiz Preview</h2>
+          <button id="close-preview-modal" type="button" class="btn btn-ghost btn-sm">Close</button>
+        </div>
+        <div id="preview-modal-content" class="stack-md"></div>
+      </div>
+    </div>
+
+    <div id="import-json-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="import-json-modal-title">
+      <div class="modal-panel modal-panel-wide stack-md">
+        <div class="between">
+          <div>
+            <h2 id="import-json-modal-title">Easy Quick Import (JSON)</h2>
+            <p class="text-secondary" style="font-size: 0.875rem;">
+              Paste your quiz JSON to populate the editor or save directly to Supabase with isolated answer keys.
+            </p>
+          </div>
+          <div class="cluster">
+            <button id="import-sample-btn" type="button" class="btn btn-ghost btn-sm">Load Sample JSON</button>
+            <button id="close-import-modal" type="button" class="btn btn-ghost btn-sm">Close</button>
+          </div>
+        </div>
+
+        <div id="import-json-alert" class="form-alert is-info hidden" role="status"></div>
+        <div id="import-json-success-actions" class="cluster hidden"></div>
+
+        <div class="form-group">
+          <label class="form-label" for="import-json-input">Quiz JSON Payload</label>
+          <textarea
+            id="import-json-input"
+            class="textarea json-import-textarea"
+            spellcheck="false"
+            placeholder='{"title":"Quiz Title","description":"Short overview","category":"History","language":"Gujarati","visibility":"public","cover_image_url":"https://...","questions":[{"question_text":"Question 1?","timer_seconds":20,"points":1000,"options":["Option A","Option B","Option C","Option D"],"correct_option_index":1,"explanation":"Optional explanation"}]}'
+          ></textarea>
+        </div>
+
+        <label class="checkbox-row" for="import-direct-save-checkbox">
+          <input id="import-direct-save-checkbox" type="checkbox" checked />
+          <span>Save directly to Supabase immediately</span>
+        </label>
+
+        <div class="between" style="flex-wrap: wrap; gap: 0.75rem;">
+          <span class="field-hint">Supports English, Hindi, or Gujarati and 2–4 options per question.</span>
+          <div class="cluster">
+            <button id="import-form-only-btn" type="button" class="btn btn-secondary">Import to Form Only</button>
+            <button id="import-save-db-btn" type="button" class="btn btn-primary">Import &amp; Save to Database</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="site-footer"></div>
+    <script type="module" src="/js/pages/create-quiz.js"></script>
+  </body>
+</html>

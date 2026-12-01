@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profile &amp; Settings — Dhiren Pathak Present Quiz Mitra</title>
+    <meta name="description" content="Manage your Dhiren Pathak Present Quiz Mitra profile picture, display name, preferred language, and account session." />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/pages.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="site-header"></div>
+
+    <main id="main-content">
+      <section class="page-head">
+        <div class="container">
+          <h1>Account Profile</h1>
+          <p class="page-subtitle">Update your picture, display name, preferred quiz language, and session settings.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container" style="max-width: 680px;">
+          <div class="card stack-lg">
+            <div id="profile-alert" class="form-alert is-info hidden" role="status"></div>
+
+            <div class="avatar-upload-bar">
+              <div id="profile-avatar-preview"></div>
+              <div class="avatar-upload-meta">
+                <strong>Profile Picture</strong>
+                <span class="text-secondary" style="font-size: 0.875rem;">JPEG, PNG, or WebP — auto-compressed for fast loading.</span>
+              </div>
+              <div class="cluster">
+                <label for="profile-avatar-input" class="btn btn-secondary btn-sm">Upload Picture</label>
+                <input
+                  id="profile-avatar-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  class="file-input-hidden"
+                />
+                <button id="profile-avatar-remove" type="button" class="btn btn-ghost btn-sm hidden">Remove</button>
+              </div>
+            </div>
+
+            <form id="profile-form" class="stack-md" novalidate>
+              <div class="form-group">
+                <label class="form-label" for="profile-display-name">Display Name</label>
+                <input id="profile-display-name" type="text" class="input" maxlength="40" value="Preview Creator" required />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="profile-email">Email Address</label>
+                <input id="profile-email" type="email" class="input" value="creator@example.com" disabled />
+                <span class="field-hint">Managed via Supabase Auth.</span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="profile-language">Preferred Language</label>
+                <select id="profile-language" class="select">
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                  <option value="gu">ગુજરાતી (Gujarati)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <span class="form-label">Account Role</span>
+                <p class="text-secondary">
+                  <strong class="font-mono">user</strong> — Role changes are locked against browser updates and require secure server administration.
+                </p>
+              </div>
+
+              <div class="cluster">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <button id="profile-reset-password" type="button" class="btn btn-secondary">Send Password Reset</button>
+                <button id="profile-logout-btn" type="button" class="btn btn-ghost">Sign Out</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="site-footer"></div>
+    <script type="module" src="/js/pages/profile.js"></script>
+  </body>
+</html>

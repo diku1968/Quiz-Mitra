@@ -1,0 +1,32 @@
+# QuizMitra Supabase CLI Project Configuration (No secrets stored here)
+project_id = "quizmitra"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage"]
+extra_search_path = ["public"]
+max_rows = 100
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = [
+  "http://localhost:3000/login.html",
+  "http://localhost:3000/profile.html",
+  "http://localhost:3000/dashboard.html"
+]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+
+[storage]
+enabled = true
+file_size_limit = "300KiB"

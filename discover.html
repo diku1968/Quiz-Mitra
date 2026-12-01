@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Discover Quizzes — Dhiren Pathak Present Quiz Mitra</title>
+    <meta name="description" content="Browse, search, and filter public Dhiren Pathak Present Quiz Mitra quizzes by category and language." />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/pages.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="site-header"></div>
+
+    <main id="main-content">
+      <section class="page-head">
+        <div class="container between">
+          <div>
+            <h1>Discover Public Quizzes</h1>
+            <p class="page-subtitle">Search community and educator quizzes in English, Hindi, and Gujarati.</p>
+          </div>
+          <div class="cluster">
+            <label for="state-preview-select" class="sr-only">Preview UI State</label>
+            <select id="state-preview-select" class="select" style="width: auto; min-height: 40px;">
+              <option value="ready">UI State: Ready</option>
+              <option value="loading">UI State: Loading Skeleton</option>
+              <option value="error">UI State: Network Error</option>
+              <option value="limit">UI State: Free-Tier Limit</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container stack-lg">
+          <div class="filter-bar">
+            <div class="filter-row">
+              <div class="search-field">
+                <label class="sr-only" for="discover-search">Search quizzes</label>
+                <input
+                  id="discover-search"
+                  type="search"
+                  class="input"
+                  placeholder="Search by title, topic, or author..."
+                />
+              </div>
+              <div id="language-tabs" class="filter-tabs" role="group" aria-label="Filter by language"></div>
+            </div>
+            <div id="category-tabs" class="filter-tabs" role="group" aria-label="Filter by category"></div>
+          </div>
+
+          <p id="discover-count" class="text-secondary" aria-live="polite"></p>
+          <div id="discover-results"></div>
+          <div id="discover-pagination" class="cluster" style="justify-content: center;"></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="site-footer"></div>
+    <script type="module" src="/js/pages/discover.js"></script>
+  </body>
+</html>

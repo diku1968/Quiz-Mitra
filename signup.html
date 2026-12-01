@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create Account — Dhiren Pathak Present Quiz Mitra</title>
+    <meta name="description" content="Create a free Dhiren Pathak Present Quiz Mitra account to author multilingual quizzes and host live multiplayer games." />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/pages.css" />
+  </head>
+  <body data-auth-page="signup">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="site-header"></div>
+
+    <main id="main-content" class="auth-shell">
+      <div class="container">
+        <div class="auth-card stack-lg">
+          <div class="stack-sm">
+            <h1>Create Your Quiz Mitra Account</h1>
+            <p class="text-secondary">Build quizzes in English, Hindi, or Gujarati and host live rooms for free.</p>
+          </div>
+
+          <div id="auth-alert" class="form-alert is-info hidden" role="status"></div>
+
+          <form id="auth-form" class="stack-md" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="display-name">Display Name</label>
+              <input id="display-name" name="displayName" type="text" class="input" autocomplete="name" maxlength="40" required placeholder="e.g. Ananya Patel" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="email">Email Address</label>
+              <input id="email" name="email" type="email" class="input" autocomplete="email" required placeholder="you@example.com" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="password">Password</label>
+              <input id="password" name="password" type="password" class="input" autocomplete="new-password" minlength="8" required placeholder="Minimum 8 characters" />
+              <span class="field-hint">Passwords are managed exclusively by Supabase Auth and never stored in application tables.</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="preferred-language">Preferred Language</label>
+              <select id="preferred-language" class="select">
+                <option value="en">English</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="gu">ગુજરાતી (Gujarati)</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg">Create Account</button>
+          </form>
+
+          <p class="text-muted" style="font-size: 0.875rem;">
+            Already have an account? <a href="/login.html">Sign in here</a>.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+    <script type="module" src="/js/pages/auth.js"></script>
+  </body>
+</html>

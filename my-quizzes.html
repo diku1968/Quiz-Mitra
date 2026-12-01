@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Quizzes — Dhiren Pathak Present Quiz Mitra</title>
+    <meta name="description" content="Manage your draft, private, and published quizzes on Dhiren Pathak Present Quiz Mitra." />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/pages.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="site-header"></div>
+
+    <main id="main-content">
+      <section class="page-head">
+        <div class="container between">
+          <div>
+            <h1>My Quizzes</h1>
+            <p class="page-subtitle">Edit drafts, publish quizzes, delete items, or start a live multiplayer game.</p>
+          </div>
+          <div class="cluster">
+            <button id="toggle-admin-scope" type="button" class="btn btn-secondary hidden">Show All Platform Quizzes</button>
+            <a href="/create-quiz.html" class="btn btn-primary">New Quiz</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container stack-lg">
+          <div id="my-quizzes-alert" class="form-alert is-info hidden" role="status"></div>
+          <div id="my-quiz-tabs" class="filter-tabs" role="group" aria-label="Filter my quizzes"></div>
+          <div id="my-quizzes-grid"></div>
+          <div id="my-quizzes-pagination" class="cluster" style="justify-content: center;"></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <div class="modal-panel stack-md" style="max-width: 440px;">
+        <h2 id="delete-modal-title">Delete Quiz?</h2>
+        <p id="delete-modal-message" class="text-secondary">This permanently removes the quiz, its questions, and its answer keys.</p>
+        <div class="cluster" style="justify-content: flex-end;">
+          <button id="cancel-delete-btn" type="button" class="btn btn-secondary">Cancel</button>
+          <button id="confirm-delete-btn" type="button" class="btn btn-danger">Delete Quiz</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="site-footer"></div>
+    <script type="module" src="/js/pages/my-quizzes.js"></script>
+  </body>
+</html>

@@ -1,0 +1,104 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  /* 60% Dominant Neutral Canvas */
+  --bg-canvas: #f8fafc;
+  --bg-subtle: #f1f5f9;
+  --bg-arena: #0f172a;
+
+  /* 30% Structural Surfaces */
+  --bg-surface: #ffffff;
+  --bg-arena-surface: #1e293b;
+  --bg-arena-elevated: #273549;
+  --border-hairline: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-arena: #334155;
+
+  /* 10% Brand & Action Accents */
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-soft: #eff6ff;
+  --color-secondary: #d97706;
+  --color-secondary-hover: #b45309;
+  --color-secondary-soft: #fffbeb;
+  --color-accent: #059669;
+  --color-accent-hover: #047857;
+  --color-accent-soft: #ecfdf5;
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+  --color-danger-soft: #fef2f2;
+
+  /* Dual-coded Accessible Answer Tiles (WCAG AA >= 4.5:1 with #ffffff) */
+  --tile-a: #dc2626;
+  --tile-a-hover: #b91c1c;
+  --tile-b: #2563eb;
+  --tile-b-hover: #1d4ed8;
+  --tile-c: #b45309;
+  --tile-c-hover: #92400e;
+  --tile-d: #047857;
+  --tile-d-hover: #065f46;
+
+  /* Typography Colors */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-on-dark: #f8fafc;
+  --text-on-dark-muted: #cbd5e1;
+
+  /* Typography Scale */
+  --font-display: 'Bricolage Grotesque', 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif;
+  --font-body: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: clamp(1.875rem, 3.2vw, 2.5rem);
+  --text-display: clamp(2.25rem, 4.2vw, 3.5rem);
+
+  /* Spacing System */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Radii */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+
+  /* Elevation (Single-Level Depth) */
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.04);
+  --shadow-hover: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --shadow-arena: 0 12px 32px rgba(2, 6, 23, 0.45);
+
+  /* Layout */
+  --container-max: 1200px;
+  --header-height: 64px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 160ms;
+  --dur-base: 200ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

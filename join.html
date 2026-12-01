@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Join Live Game — Dhiren Pathak Present Quiz Mitra</title>
+    <meta name="description" content="Enter a 6-digit Game PIN, nickname, and optional player picture to join a live Dhiren Pathak Present Quiz Mitra room." />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/pages.css" />
+  </head>
+  <body class="arena-body">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="site-header"></div>
+
+    <main id="main-content" class="auth-shell">
+      <div class="container">
+        <div class="auth-card stack-lg">
+          <div class="stack-sm" style="text-align: center;">
+            <h1>Join a Live Game</h1>
+            <p class="text-on-dark-muted">No account needed for public live games. Enter the 6-digit PIN from your host.</p>
+          </div>
+
+          <div id="join-error" class="form-alert is-error hidden" role="alert"></div>
+
+          <form id="join-game-form" class="stack-md" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="join-pin">6-Digit Game PIN</label>
+              <input
+                id="join-pin"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="6"
+                class="input pin-hero-input"
+                placeholder="482910"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="join-nickname">Your Nickname</label>
+              <input
+                id="join-nickname"
+                type="text"
+                maxlength="24"
+                autocomplete="nickname"
+                class="input"
+                placeholder="e.g. Aarav_07"
+                required
+              />
+            </div>
+
+            <div class="avatar-upload-bar">
+              <div id="join-avatar-preview"></div>
+              <div class="avatar-upload-meta">
+                <strong style="font-size: 0.9rem;">Player Picture (Optional)</strong>
+                <span class="text-on-dark-muted" style="font-size: 0.8rem;">Shown in the live lobby &amp; leaderboard</span>
+              </div>
+              <div class="cluster">
+                <label for="join-avatar-input" class="btn btn-secondary btn-sm">Upload Photo</label>
+                <input
+                  id="join-avatar-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  class="file-input-hidden"
+                />
+                <button id="join-avatar-remove" type="button" class="btn btn-ghost btn-sm hidden">Remove</button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg">Enter Lobby</button>
+          </form>
+
+          <p class="text-on-dark-muted" style="text-align: center; font-size: 0.875rem;">
+            Want to practice solo instead? <a href="/discover.html" style="color: #93c5fd;">Browse Self Play quizzes</a>.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+    <script type="module" src="/js/pages/join.js"></script>
+  </body>
+</html>

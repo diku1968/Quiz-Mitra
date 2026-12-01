@@ -1,0 +1,298 @@
+/* ── Home / Landing Page ── */
+.hero-section {
+  padding-block: var(--space-10) var(--space-12);
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+}
+
+.hero-grid {
+  display: grid;
+  gap: var(--space-8);
+  align-items: stretch;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 960px) {
+  .hero-grid {
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: var(--space-10);
+  }
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-5);
+}
+
+.hero-title {
+  font-size: var(--text-display);
+  line-height: 1.08;
+}
+
+.hero-lead {
+  font-size: var(--text-lg);
+  color: var(--text-secondary);
+  max-width: 56ch;
+}
+
+.pin-quick-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  max-width: 460px;
+}
+
+.pin-quick-input {
+  flex: 1 1 200px;
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-align: center;
+}
+
+.hero-media {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  min-height: 280px;
+}
+
+.hero-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kpi-strip {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(2, 1fr);
+  margin-top: var(--space-8);
+}
+
+@media (min-width: 900px) {
+  .kpi-strip {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.kpi-value {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.kpi-label {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* ── Auth & Join Centered Cards ── */
+.auth-shell {
+  padding-block: var(--space-12);
+}
+
+.auth-card {
+  max-width: 460px;
+  margin-inline: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xl);
+  padding: var(--space-8);
+}
+
+body.arena-body .auth-card {
+  background: var(--bg-arena-surface);
+  border-color: var(--border-arena);
+  color: var(--text-on-dark);
+}
+
+.pin-hero-input {
+  font-family: var(--font-mono);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-align: center;
+  min-height: 60px;
+}
+
+/* ── Page Header Bar ── */
+.page-head {
+  padding-block: var(--space-8) var(--space-6);
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+}
+
+.page-subtitle {
+  margin-top: var(--space-2);
+  color: var(--text-secondary);
+  max-width: 66ch;
+}
+
+/* ── Discover Toolbar ── */
+.filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.search-field {
+  flex: 1 1 280px;
+}
+
+/* ── Quiz Creator Split Layout ── */
+.editor-layout {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .editor-layout {
+    grid-template-columns: 360px 1fr;
+  }
+}
+
+.question-item-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.option-editor-row {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* ── Live Host & Game Arena ── */
+.arena-main {
+  padding-block: var(--space-8);
+}
+
+.pin-display {
+  font-family: var(--font-mono);
+  font-size: clamp(2.5rem, 6vw, 4.25rem);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.host-stage-grid {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 960px) {
+  .host-stage-grid {
+    grid-template-columns: 1fr 320px;
+  }
+}
+
+.player-roster {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.player-tile {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-arena-elevated);
+  border: 1px solid var(--border-arena);
+  font-weight: 600;
+  color: var(--text-on-dark);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.question-stage-text {
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.8vw, 2.25rem);
+  line-height: 1.28;
+  font-weight: 700;
+}
+
+/* ── Self-Play Stage ── */
+.play-shell {
+  max-width: 860px;
+  margin-inline: auto;
+  padding-block: var(--space-8);
+}
+
+.explanation-box {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+body.arena-body .explanation-box {
+  background: var(--bg-arena-elevated);
+  border-color: var(--border-arena);
+}
+
+/* ── Results Review List ── */
+.review-item {
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.review-verdict {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.review-verdict.is-correct {
+  color: var(--color-accent);
+}
+
+.review-verdict.is-wrong {
+  color: var(--color-danger);
+}

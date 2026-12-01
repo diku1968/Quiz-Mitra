@@ -1,0 +1,31 @@
+# Dependencies & build output
+node_modules/
+build/
+dist/
+coverage/
+.cache/
+.vite/
+
+# Environment & secrets (NEVER commit real keys)
+.env
+.env.*
+!.env.example
+env-config.js
+*service-role*
+*service_role*
+*sb_secret*
+*.pem
+*.key
+*.secret
+
+# Supabase local state & temporary files
+supabase/.temp/
+supabase/.branches/
+supabase/seed.local.sql
+
+# Local test artifacts & OS files
+test-results/
+playwright-report/
+*.local.json
+.DS_Store
+*.log

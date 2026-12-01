@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In — Dhiren Pathak Present Quiz Mitra</title>
+    <meta name="description" content="Sign in to Dhiren Pathak Present Quiz Mitra to create quizzes, host live multiplayer games, and track your results." />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/pages.css" />
+  </head>
+  <body data-auth-page="login">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="site-header"></div>
+
+    <main id="main-content" class="auth-shell">
+      <div class="container">
+        <div class="auth-card stack-lg">
+          <div class="stack-sm">
+            <h1>Sign In to Dhiren Pathak Present Quiz Mitra</h1>
+            <p class="text-secondary">Access your quizzes, hosted game history, and saved Self Play results.</p>
+          </div>
+
+          <div id="auth-alert" class="form-alert is-info hidden" role="status"></div>
+
+          <form id="auth-form" class="stack-md" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="email">Email Address</label>
+              <input id="email" name="email" type="email" class="input" autocomplete="email" required placeholder="you@example.com" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="password">Password</label>
+              <input id="password" name="password" type="password" class="input" autocomplete="current-password" required placeholder="Enter your password" />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg">Sign In</button>
+          </form>
+
+          <div class="between">
+            <button id="toggle-reset-panel" type="button" class="btn btn-ghost btn-sm">Forgot password?</button>
+            <a href="/signup.html" class="btn btn-ghost btn-sm">Create an account</a>
+          </div>
+
+          <div id="reset-panel" class="hidden">
+            <form id="reset-form" class="stack-md" novalidate>
+              <hr style="border: 0; border-top: 1px solid var(--border-hairline); margin: 0;" />
+              <div class="form-group">
+                <label class="form-label" for="reset-email">Password Reset Email</label>
+                <input id="reset-email" type="email" class="input" placeholder="you@example.com" />
+              </div>
+              <button type="submit" class="btn btn-secondary">Send Reset Link</button>
+            </form>
+          </div>
+
+          <div id="recovery-panel" class="hidden">
+            <form id="recovery-form" class="stack-md" novalidate>
+              <hr style="border: 0; border-top: 1px solid var(--border-hairline); margin: 0;" />
+              <div class="form-group">
+                <label class="form-label" for="new-password">Choose New Password</label>
+                <input id="new-password" type="password" class="input" minlength="8" autocomplete="new-password" placeholder="Minimum 8 characters" required />
+              </div>
+              <button type="submit" class="btn btn-primary">Update Password</button>
+            </form>
+          </div>
+
+          <p class="text-muted" style="font-size: 0.875rem;">
+            Joining a class or event as a guest? <a href="/join.html">Enter a 6-digit PIN without signing in</a>.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+    <script type="module" src="/js/pages/auth.js"></script>
+  </body>
+</html>

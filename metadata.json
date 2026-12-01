@@ -1,0 +1,6 @@
+{
+  "name": "QuizMitra",
+  "description": "Play. Learn. Compete. A responsive Kahoot-inspired live multiplayer and self-play quiz platform built with Vanilla HTML5, CSS3, ES Modules, and Supabase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard — Dhiren Pathak Present Quiz Mitra</title>
+    <meta name="description" content="Manage your Dhiren Pathak Present Quiz Mitra quizzes, profile picture, live hosted sessions, and quiz performance." />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/pages.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="site-header"></div>
+
+    <main id="main-content">
+      <section class="page-head">
+        <div class="container between">
+          <div>
+            <h1>Creator &amp; Learner Dashboard</h1>
+            <p class="page-subtitle">Quick access to your profile picture, quizzes, recent scores, and live hosted sessions.</p>
+          </div>
+          <div class="cluster">
+            <a href="/create-quiz.html" class="btn btn-primary">Create Quiz</a>
+            <a href="/my-quizzes.html" class="btn btn-secondary">My Quizzes</a>
+            <a href="/host.html" class="btn btn-secondary">Host Live</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container stack-lg">
+          <div class="avatar-upload-bar" id="dashboard-avatar-card">
+            <div id="dashboard-avatar-preview"></div>
+            <div class="avatar-upload-meta">
+              <strong id="dashboard-user-name">Your Profile Picture</strong>
+              <span id="dashboard-avatar-hint" class="text-secondary" style="font-size: 0.875rem;">
+                Upload a JPEG, PNG, or WebP picture to display on your dashboard, profile, and games.
+              </span>
+            </div>
+            <div class="cluster">
+              <label for="dashboard-avatar-input" class="btn btn-secondary btn-sm">Upload Picture</label>
+              <input
+                id="dashboard-avatar-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="file-input-hidden"
+              />
+              <button id="dashboard-avatar-remove" type="button" class="btn btn-ghost btn-sm hidden">Remove</button>
+            </div>
+          </div>
+
+          <div class="form-alert is-info">
+            Loading your live Dhiren Pathak Present Quiz Mitra dashboard...
+          </div>
+
+          <div class="grid-4">
+            <div class="kpi-card">
+              <span class="kpi-value">3</span>
+              <span class="kpi-label">My Quizzes</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-value">2</span>
+              <span class="kpi-label">Live Games Hosted</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-value">81%</span>
+              <span class="kpi-label">Avg Self-Play Accuracy</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-value">3,450</span>
+              <span class="kpi-label">Best Score</span>
+            </div>
+          </div>
+
+          <section class="stack-md" id="multiplayer-winners-section">
+            <div class="between">
+              <h2>Multiplayer Winners</h2>
+              <a href="/host.html" class="btn btn-ghost btn-sm">Host Live Game</a>
+            </div>
+            <div id="multiplayer-winners-grid" class="winners-grid"></div>
+          </section>
+
+          <section class="stack-md">
+            <div class="between">
+              <h2>Recent Quiz Results</h2>
+              <a href="/discover.html" class="btn btn-ghost btn-sm">Play a Quiz</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Quiz</th>
+                    <th>Mode</th>
+                    <th>Score</th>
+                    <th>Accuracy</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-results-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="stack-md">
+            <div class="between">
+              <h2>Hosted Game History</h2>
+              <a href="/host.html" class="btn btn-ghost btn-sm">Host New Game</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>PIN</th>
+                    <th>Quiz</th>
+                    <th>Winner</th>
+                    <th>Winner Points</th>
+                    <th>Players</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody id="hosted-games-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div id="site-footer"></div>
+    <script type="module" src="/js/pages/dashboard.js"></script>
+  </body>
+</html>

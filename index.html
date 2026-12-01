@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dhiren Pathak Present Quiz Mitra — Play. Learn. Compete.</title>
+    <meta
+      name="description"
+      content="Dhiren Pathak Present Quiz Mitra is a responsive live multiplayer and self-play quiz platform in English, Hindi, and Gujarati."
+    />
+    <meta property="og:title" content="Dhiren Pathak Present Quiz Mitra — Play. Learn. Compete." />
+    <meta
+      property="og:description"
+      content="Host live PIN-based classroom and team quizzes or learn at your own pace with Dhiren Pathak Present Quiz Mitra."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/pages.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="site-header"></div>
+
+    <main id="main-content">
+      <section class="hero-section">
+        <div class="container">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <p class="meta-line">
+                <span>English</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>हिन्दी</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>ગુજરાતી</span>
+              </p>
+              <h1 class="hero-title">Play. Learn. Compete. Together in real time.</h1>
+              <p class="hero-lead">
+                Join a live multiplayer room with a six-digit PIN, test yourself in timed Self Play, or build multilingual quizzes for classrooms and communities.
+              </p>
+
+              <form id="quick-pin-form" class="pin-quick-form" novalidate>
+                <label class="sr-only" for="quick-pin-input">Six-digit Game PIN</label>
+                <input
+                  id="quick-pin-input"
+                  class="input pin-quick-input"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="6"
+                  placeholder="Enter 6-digit PIN"
+                />
+                <button type="submit" class="btn btn-primary btn-lg">Join Live Game</button>
+              </form>
+              <p id="quick-pin-error" class="field-error" role="alert"></p>
+
+              <div class="cluster">
+                <a href="/discover.html" class="btn btn-secondary">Browse Public Quizzes</a>
+                <a href="/create-quiz.html" class="btn btn-ghost">Create a Quiz</a>
+              </div>
+            </div>
+
+            <div class="hero-media">
+              <img
+                id="hero-illustration"
+                src="/src/assets/images/hero_quizmitra_arena_1796012006579.jpg"
+                alt="Dhiren Pathak Present Quiz Mitra live multiplayer trivia competition illustration"
+                referrerpolicy="no-referrer"
+              />
+            </div>
+          </div>
+
+          <div class="kpi-strip" aria-label="Platform capabilities">
+            <div class="kpi-card">
+              <span class="kpi-value">6-Digit</span>
+              <span class="kpi-label">Instant Guest PIN Entry</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-value">3 Scripts</span>
+              <span class="kpi-label">English, Hindi &amp; Gujarati</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-value">2 Modes</span>
+              <span class="kpi-label">Live Multiplayer &amp; Self Play</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-value">Server</span>
+              <span class="kpi-label">Authoritative Timing &amp; Scoring</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container stack-lg">
+          <div id="phase-preview-note" class="form-alert is-info between">
+            <span>
+              <strong>Phase 1 Frontend Preview:</strong> All 14 pages and responsive layouts are active with local preview data. Supabase Auth, PostgreSQL, Realtime, and Edge Functions connect in Phases 2–6.
+            </span>
+            <button id="dismiss-preview-notice" type="button" class="btn btn-ghost btn-sm">Dismiss</button>
+          </div>
+
+          <div class="between">
+            <div class="stack-sm">
+              <h2>Featured Public Quizzes</h2>
+              <p class="text-secondary">Start a Self Play session immediately or preview a live host lobby.</p>
+            </div>
+            <a href="/discover.html" class="btn btn-secondary">Explore All Quizzes</a>
+          </div>
+
+          <div id="featured-quizzes" class="grid-3"></div>
+        </div>
+      </section>
+
+      <section class="section" style="background: var(--bg-surface); border-top: 1px solid var(--border-hairline);">
+        <div class="container stack-lg">
+          <h2>Built for Every Role</h2>
+          <div class="grid-3">
+            <article class="card stack-sm">
+              <h3>Live Multiplayer</h3>
+              <p class="text-secondary">
+                Host synchronized sessions with 6-digit PINs, pause/resume controls, live leaderboards, and a winner podium.
+              </p>
+              <a href="/host.html" class="btn btn-ghost btn-sm" style="align-self: flex-start;">Preview Host View</a>
+            </article>
+            <article class="card stack-sm">
+              <h3>Self Play Study</h3>
+              <p class="text-secondary">
+                Guests and registered learners can practice public quizzes with countdown timers, instant explanations, and accuracy reviews.
+              </p>
+              <a href="/play.html" class="btn btn-ghost btn-sm" style="align-self: flex-start;">Try Self Play</a>
+            </article>
+            <article class="card stack-sm">
+              <h3>Multilingual Quiz Creator</h3>
+              <p class="text-secondary">
+                Author draft or published quizzes with 2–4 options, 5s–90s timers, 500–2000 point scales, and protected answer keys.
+              </p>
+              <a href="/create-quiz.html" class="btn btn-ghost btn-sm" style="align-self: flex-start;">Open Editor</a>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="site-footer"></div>
+    <script type="module" src="/js/pages/index.js"></script>
+  </body>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard — Dhiren Pathak Present Quiz Mitra</title>
+    <meta name="description" content="Dhiren Pathak Present Quiz Mitra administrative console for user management, quiz moderation, categories, and abuse reports." />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/pages.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="site-header"></div>
+
+    <main id="main-content">
+      <section class="page-head">
+        <div class="container">
+          <h1>Admin Dashboard</h1>
+          <p class="page-subtitle">Platform overview, quiz moderation, categories, user management, and report triage.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container stack-lg">
+          <div class="form-alert is-info">
+            Phase 1 layout preview. In Phase 6, every admin read and mutation is enforced server-side via Supabase RLS and verified Admin Edge Functions.
+          </div>
+
+          <div class="grid-4">
+            <div class="kpi-card">
+              <span id="stat-users" class="kpi-value">0</span>
+              <span class="kpi-label">Registered Users</span>
+            </div>
+            <div class="kpi-card">
+              <span id="stat-quizzes" class="kpi-value">0</span>
+              <span class="kpi-label">Published Quizzes</span>
+            </div>
+            <div class="kpi-card">
+              <span id="stat-games" class="kpi-value">0</span>
+              <span class="kpi-label">Live Games Hosted</span>
+            </div>
+            <div class="kpi-card">
+              <span id="stat-attempts" class="kpi-value">0</span>
+              <span class="kpi-label">Total Quiz Attempts</span>
+            </div>
+          </div>
+
+          <div id="admin-tabs" class="filter-tabs" role="tablist" aria-label="Admin sections"></div>
+          <section id="admin-panel" aria-live="polite"></section>
+        </div>
+      </section>
+    </main>
+
+    <div id="site-footer"></div>
+    <script type="module" src="/js/pages/admin.js"></script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+# Cloudflare Pages clean URL routing for QuizMitra multi-page HTML5 app
+/login          /login.html          200
+/signup         /signup.html         200
+/dashboard      /dashboard.html      200
+/discover       /discover.html       200
+/create-quiz    /create-quiz.html    200
+/my-quizzes     /my-quizzes.html     200
+/join           /join.html           200
+/host           /host.html           200
+/play           /play.html           200
+/game-screen    /game-screen.html    200
+/results        /results.html        200
+/profile        /profile.html        200
+/admin          /admin.html          200
