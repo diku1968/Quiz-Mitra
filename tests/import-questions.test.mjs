@@ -300,11 +300,19 @@ test('GitHub Pages Deployment: Supabase URL & publishable key fallback, relative
   const createQuizHtml = fs.readFileSync('create-quiz.html', 'utf8');
   assert.match(createQuizHtml, /<option value="public" selected>/);
 
-  // 4. Direct live multiplayer uses Supabase Database + Realtime + RPCs (zero Edge Function calls)
+  // 4. Direct live multiplayer uses Supabase Database + Realtime (zero Edge Function calls, zero live_join_game_rpc)
   const gameServiceSrc = fs.readFileSync('js/core/game-service.js', 'utf8');
   assert.doesNotMatch(gameServiceSrc, /functions\.invoke/);
+  assert.doesNotMatch(gameServiceSrc, /live_join_game_rpc/);
   assert.match(gameServiceSrc, /\.from\('live_games'\)\s*\.insert\(/);
+  assert.match(gameServiceSrc, /\.from\('live_games'\)\s*\.select\('\*'\)\s*\.eq\('pin'/);
   assert.equal(fs.existsSync('supabase/migrations/202611300005_direct_live_games_rls_and_rpcs.sql'), true);
+
+  const joinSrc = fs.readFileSync('js/pages/join.js', 'utf8');
+  assert.doesNotMatch(joinSrc, /live_join_game_rpc/);
+
+  const supabaseClientSrc = fs.readFileSync('js/core/supabase-client.js', 'utf8');
+  assert.doesNotMatch(supabaseClientSrc, /Your Supabase database tables have not been created yet/);
 
   // 5. Host lobby provides scannable QR code + Copy Join Link alongside 6-digit PIN
   const hostSrc = fs.readFileSync('js/pages/host.js', 'utf8');

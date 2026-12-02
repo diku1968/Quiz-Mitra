@@ -169,9 +169,5 @@ export function formatSupabaseError(error, fallback = 'Something went wrong. Ple
     return 'An account with this email already exists. Try signing in or resetting your password.';
   }
 
-  if (lower.includes('schema cache') || lower.includes('could not find the table') || lower.includes('relation "public.')) {
-    return 'Your Supabase database tables have not been created yet. Run supabase/migrations/202611290001_initial_schema.sql and 202611290002_rls_and_storage.sql in your Supabase SQL Editor, then refresh this page.';
-  }
-
   return rawMessage || fallback;
 }

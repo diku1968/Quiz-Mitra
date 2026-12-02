@@ -31,6 +31,41 @@ create policy "live_games_update_host_or_admin"
   using (host_id = auth.uid() or public.is_admin())
   with check (host_id = auth.uid() or public.is_admin());
 
+-- Direct player join policy on public.game_players (guests + signed-in players joining an active room)
+drop policy if exists "game_players_insert_active_game" on public.game_players;
+create policy "game_players_insert_active_game"
+  on public.game_players for insert
+  to anon, authenticated
+  with check (
+    score = 0
+    and correct_count = 0
+    and streak = 0
+    and (user_id is null or user_id = auth.uid())
+    and exists (
+      select 1 from public.live_games g
+      where g.id = game_players.game_id
+        and g.status not in ('FINAL_RESULTS', 'CANCELLED')
+    )
+  );
+
+-- Direct player answer submission policy on public.game_answers (fallback when RPC is not used)
+drop policy if exists "game_answers_insert_active_game" on public.game_answers;
+create policy "game_answers_insert_active_game"
+  on public.game_answers for insert
+  to anon, authenticated
+  with check (
+    exists (
+      select 1 from public.live_games g
+      where g.id = game_answers.game_id
+        and g.status = 'ANSWER_SUBMISSION'
+    )
+    and exists (
+      select 1 from public.game_players p
+      where p.id = game_answers.player_id
+        and p.game_id = game_answers.game_id
+    )
+  );
+
 -- ── 2. RPC: Player Join / Reconnect Live Game (Guests + Authenticated) ────────
 create or replace function public.live_join_game_rpc(
   p_pin text,

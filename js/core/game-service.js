@@ -22,25 +22,43 @@ export function sortLeaderboard(players) {
 }
 
 export function savePlayerSession(session) {
+  const serialized = JSON.stringify(session);
   try {
-    sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify(session));
+    sessionStorage.setItem(PLAYER_SESSION_KEY, serialized);
   } catch {
     // Ignore restricted sessionStorage errors.
+  }
+  try {
+    localStorage.setItem(PLAYER_SESSION_KEY, serialized);
+  } catch {
+    // Ignore restricted localStorage errors.
   }
 }
 
 export function loadPlayerSession() {
-  try {
-    const raw = sessionStorage.getItem(PLAYER_SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
+  for (const store of [
+    () => (typeof sessionStorage !== 'undefined' ? sessionStorage : null),
+    () => (typeof localStorage !== 'undefined' ? localStorage : null),
+  ]) {
+    try {
+      const storage = store();
+      const raw = storage?.getItem(PLAYER_SESSION_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      // Ignore storage access errors.
+    }
   }
+  return null;
 }
 
 export function clearPlayerSession() {
   try {
     sessionStorage.removeItem(PLAYER_SESSION_KEY);
+  } catch {
+    // Ignore.
+  }
+  try {
+    localStorage.removeItem(PLAYER_SESSION_KEY);
   } catch {
     // Ignore.
   }
@@ -59,18 +77,56 @@ function generateSixDigitPin() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
-function formatLiveDbError(error, fallback) {
+function generateReconnectToken() {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID().replace(/-/g, '');
+    }
+  } catch {
+    // Fallback below.
+  }
+  return `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`.slice(0, 32);
+}
+
+async function sha256Hex(value) {
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const data = new TextEncoder().encode(String(value));
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch {
+    // Fallback for non-secure contexts where SubtleCrypto is unavailable.
+  }
+  return String(value);
+}
+
+function isMissingColumnError(error, columnName) {
   const msg = String(error?.message || '').toLowerCase();
   const code = String(error?.code || '');
-  if (
-    code === '42501' ||
-    msg.includes('row-level security') ||
-    msg.includes('could not find the function') ||
-    code === '42883' ||
-    code === 'PGRST202'
-  ) {
-    return `${formatSupabaseError(error, fallback)} Run supabase/migrations/202611300005_direct_live_games_rls_and_rpcs.sql in your Supabase SQL Editor to enable direct live multiplayer.`;
-  }
+  return (
+    msg.includes(columnName.toLowerCase()) &&
+    (code === '42703' || code === 'PGRST204' || msg.includes('column') || msg.includes('schema cache'))
+  );
+}
+
+function isMissingTableError(error, tableName) {
+  const msg = String(error?.message || '').toLowerCase();
+  const code = String(error?.code || '');
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    msg.includes(`could not find the table 'public.${tableName.toLowerCase()}'`) ||
+    msg.includes(`relation "public.${tableName.toLowerCase()}" does not exist`)
+  );
+}
+
+function formatLiveDbError(error, fallback) {
   return formatSupabaseError(error, fallback);
 }
 
@@ -158,23 +214,179 @@ export async function createLiveGame(quizId) {
 }
 
 /**
- * Joins or reconnects a player to an active live room via direct PostgreSQL RPC (zero Edge Functions).
+ * Joins or reconnects a player to an active live room using direct Supabase table queries (zero RPC/Edge Functions).
  */
-export async function joinLiveGame({pin, nickname = '', reconnectToken = '', avatarUrl = ''}) {
+export async function joinLiveGame({pin, nickname = '', reconnectToken = '', avatarUrl = '', playerId = ''}) {
   const client = getSupabaseClient();
   if (!client) return {data: null, error: 'Supabase is not configured yet.'};
 
-  const {data, error} = await client.rpc('live_join_game_rpc', {
-    p_pin: String(pin || '').trim(),
-    p_nickname: String(nickname || '').trim(),
-    p_reconnect_token: String(reconnectToken || '').trim(),
-    p_avatar_url: String(avatarUrl || '').trim(),
-  });
+  const cleanPin = String(pin || '').replace(/\D/g, '').trim();
+  const cleanNick = String(nickname || '').trim();
+  const cleanAvatar = String(avatarUrl || '').trim();
 
-  if (error || !data) {
-    return {data: null, error: formatLiveDbError(error, 'Could not join live game.')};
+  if (!/^\d{6}$/.test(cleanPin)) {
+    return {data: null, error: 'Enter a valid 6-digit game PIN.'};
   }
-  return {data, error: null};
+
+  // 1. Query the active live game directly from public.live_games
+  const {data: game, error: gameErr} = await client
+    .from('live_games')
+    .select('*')
+    .eq('pin', cleanPin)
+    .not('status', 'in', '("FINAL_RESULTS","ENDED","CANCELLED","ended","cancelled")')
+    .order('created_at', {ascending: false})
+    .limit(1)
+    .maybeSingle();
+
+  if (gameErr || !game) {
+    return {data: null, error: 'Invalid PIN or game session not found.'};
+  }
+
+  const safeSelectWithAvatar =
+    'id, game_id, nickname, avatar_url, score, correct_count, streak, is_connected, joined_at';
+  const safeSelectNoAvatar = 'id, game_id, nickname, score, correct_count, streak, is_connected, joined_at';
+
+  let player = null;
+  let activeToken = String(reconnectToken || '').trim();
+
+  // 2. Reconnect lookup by existing playerId / participantId when refreshing game-screen.html
+  if (playerId) {
+    let lookup = await client
+      .from('game_players')
+      .select(safeSelectWithAvatar)
+      .eq('id', playerId)
+      .eq('game_id', game.id)
+      .maybeSingle();
+
+    if (lookup.error && isMissingColumnError(lookup.error, 'avatar_url')) {
+      lookup = await client
+        .from('game_players')
+        .select(safeSelectNoAvatar)
+        .eq('id', playerId)
+        .eq('game_id', game.id)
+        .maybeSingle();
+    } else if (lookup.error && isMissingTableError(lookup.error, 'game_players')) {
+      lookup = await client
+        .from('live_game_participants')
+        .select('*')
+        .eq('id', playerId)
+        .eq('game_id', game.id)
+        .maybeSingle();
+    }
+
+    if (!lookup.error && lookup.data) {
+      player = lookup.data;
+    }
+  }
+
+  // 3. New player join via direct table insert
+  if (!player) {
+    if (cleanNick.length < 2 || cleanNick.length > 24) {
+      return {data: null, error: 'Nickname must be between 2 and 24 characters.'};
+    }
+
+    const nicknameNormalized = cleanNick.toLowerCase().replace(/\s+/g, ' ');
+    if (!activeToken) {
+      activeToken = generateReconnectToken();
+    }
+    const tokenHash = await sha256Hex(activeToken);
+
+    let currentUserId = null;
+    try {
+      const {data: authData} = await client.auth.getUser();
+      currentUserId = authData?.user?.id || null;
+    } catch {
+      currentUserId = null;
+    }
+
+    let insertRes = await client
+      .from('game_players')
+      .insert({
+        game_id: game.id,
+        user_id: currentUserId,
+        nickname: cleanNick,
+        nickname_normalized: nicknameNormalized,
+        reconnect_token_hash: tokenHash,
+        avatar_url: cleanAvatar || null,
+        is_connected: true,
+      })
+      .select(safeSelectWithAvatar)
+      .single();
+
+    if (insertRes.error && isMissingColumnError(insertRes.error, 'avatar_url')) {
+      insertRes = await client
+        .from('game_players')
+        .insert({
+          game_id: game.id,
+          user_id: currentUserId,
+          nickname: cleanNick,
+          nickname_normalized: nicknameNormalized,
+          reconnect_token_hash: tokenHash,
+          is_connected: true,
+        })
+        .select(safeSelectNoAvatar)
+        .single();
+    } else if (insertRes.error && isMissingTableError(insertRes.error, 'game_players')) {
+      insertRes = await client
+        .from('live_game_participants')
+        .insert({
+          game_id: game.id,
+          nickname: cleanNick,
+          avatar_url: cleanAvatar || null,
+        })
+        .select()
+        .single();
+    }
+
+    if (insertRes.error || !insertRes.data) {
+      if (String(insertRes.error?.code || '') === '23505') {
+        return {
+          data: null,
+          error: 'That nickname is already taken in this room. Please pick another nickname.',
+        };
+      }
+      const detail = insertRes.error?.message || 'Could not add player to lobby.';
+      return {data: null, error: `Failed to join lobby: ${detail}`};
+    }
+
+    player = insertRes.data;
+  }
+
+  // 4. Hydrate current question (if game already started) & live lobby roster
+  let currentQuestion = null;
+  if (game.status !== CONFIG.GAME_STATES.WAITING) {
+    currentQuestion = await fetchQuestionPublicByPosition(game.quiz_id, Number(game.current_question_index || 0));
+  }
+  const {players} = await fetchLivePlayers(game.id);
+
+  return {
+    data: {
+      game: {
+        id: game.id,
+        pin: game.pin,
+        quiz_id: game.quiz_id,
+        status: game.status,
+        currentQuestionIndex: Number(game.current_question_index || 0),
+        answerDeadlineAt: game.answer_deadline_at || null,
+        revealedCorrectOptionId:
+          game.status === CONFIG.GAME_STATES.ANSWER_REVEAL ? game.revealed_correct_option_id || null : null,
+        revealedExplanation:
+          game.status === CONFIG.GAME_STATES.ANSWER_REVEAL ? game.revealed_explanation || '' : '',
+      },
+      player: {
+        id: player.id,
+        nickname: player.nickname,
+        avatar_url: player.avatar_url || cleanAvatar || '',
+        score: Number(player.score || 0),
+        correct_count: Number(player.correct_count || 0),
+        streak: Number(player.streak || 0),
+      },
+      reconnectToken: activeToken,
+      currentQuestion,
+      leaderboard: players,
+    },
+    error: null,
+  };
 }
 
 /**
@@ -225,7 +437,7 @@ export async function startLiveGame(gameId) {
 }
 
 /**
- * Submits a player's answer directly via PostgreSQL RPC with server-side deadline & scoring.
+ * Submits a player's answer (uses server-side scoring RPC when installed, or falls back to direct game_answers insert).
  */
 export async function submitLiveAnswer({gameId, playerId, questionIndex, selectedOptionId, reconnectToken}) {
   const client = getSupabaseClient();
@@ -239,10 +451,45 @@ export async function submitLiveAnswer({gameId, playerId, questionIndex, selecte
     p_reconnect_token: String(reconnectToken || ''),
   });
 
-  if (error) {
+  if (!error) {
+    return {data: data || {accepted: true}, error: null};
+  }
+
+  const errMsg = String(error?.message || '').toLowerCase();
+  const rpcMissing =
+    errMsg.includes('could not find the function') ||
+    String(error?.code || '') === '42883' ||
+    String(error?.code || '') === 'PGRST202';
+
+  if (!rpcMissing) {
     return {data: null, error: formatLiveDbError(error, 'Could not submit answer.')};
   }
-  return {data: data || {accepted: true}, error: null};
+
+  // Direct table fallback when live_submit_answer_rpc is not installed
+  const {data: game} = await client.from('live_games').select('id, quiz_id, status').eq('id', gameId).maybeSingle();
+  if (!game || game.status !== CONFIG.GAME_STATES.ANSWER_SUBMISSION) {
+    return {data: null, error: 'Answers are currently locked for this round.'};
+  }
+  const question = await fetchQuestionPublicByPosition(game.quiz_id, Number(questionIndex));
+  if (!question?.id) {
+    return {data: null, error: 'Question not found for this round.'};
+  }
+
+  const {error: ansErr} = await client.from('game_answers').insert({
+    game_id: gameId,
+    player_id: playerId,
+    question_id: question.id,
+    question_index: Number(questionIndex),
+    selected_option_id: String(selectedOptionId || '').trim(),
+  });
+
+  if (ansErr) {
+    if (String(ansErr.code || '') === '23505') {
+      return {data: null, error: 'You have already submitted an answer for this question.'};
+    }
+    return {data: null, error: formatSupabaseError(ansErr, 'Could not submit answer.')};
+  }
+  return {data: {accepted: true, questionIndex: Number(questionIndex)}, error: null};
 }
 
 /**
@@ -505,13 +752,21 @@ export async function fetchLivePlayers(gameId) {
     .limit(50);
 
   // Graceful fallback if avatar_url migration has not been applied yet
-  if (error && String(error.message || '').toLowerCase().includes('avatar_url')) {
+  if (error && isMissingColumnError(error, 'avatar_url')) {
     const fallback = await client
       .from('game_players')
       .select('id, nickname, score, correct_count, streak, is_connected, joined_at')
       .eq('game_id', gameId)
       .order('score', {ascending: false})
       .order('joined_at', {ascending: true})
+      .limit(50);
+    data = fallback.data;
+    error = fallback.error;
+  } else if (error && isMissingTableError(error, 'game_players')) {
+    const fallback = await client
+      .from('live_game_participants')
+      .select('*')
+      .eq('game_id', gameId)
       .limit(50);
     data = fallback.data;
     error = fallback.error;

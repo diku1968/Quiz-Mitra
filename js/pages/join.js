@@ -123,9 +123,20 @@ form?.addEventListener('submit', async (event) => {
   }
 
   const prev = loadPlayerSession();
-  const reconnectToken = prev && prev.pin === pin ? prev.reconnectToken : '';
+  const isSamePlayer =
+    prev &&
+    prev.pin === pin &&
+    String(prev.nickname || '').trim().toLowerCase() === nickname.toLowerCase();
+  const reconnectToken = isSamePlayer ? prev.reconnectToken || '' : '';
+  const existingPlayerId = isSamePlayer ? prev.playerId || prev.participantId || '' : '';
 
-  const {data, error} = await joinLiveGame({pin, nickname, reconnectToken, avatarUrl: selectedAvatarUrl});
+  const {data, error} = await joinLiveGame({
+    pin,
+    nickname,
+    reconnectToken,
+    playerId: existingPlayerId,
+    avatarUrl: selectedAvatarUrl,
+  });
 
   if (submitBtn) {
     submitBtn.disabled = false;
@@ -133,17 +144,18 @@ form?.addEventListener('submit', async (event) => {
   }
 
   if (error || !data?.game || !data?.player) {
-    showJoinError(error || 'Could not join live game.');
+    showJoinError(error || 'Invalid PIN or game session not found.');
     return;
   }
 
   savePlayerSession({
     gameId: data.game.id,
     pin: data.game.pin,
+    participantId: data.player.id,
     playerId: data.player.id,
     nickname: data.player.nickname,
     avatarUrl: data.player.avatar_url || selectedAvatarUrl || '',
-    reconnectToken: data.reconnectToken,
+    reconnectToken: data.reconnectToken || '',
   });
 
   window.location.href = `./game-screen.html?game=${encodeURIComponent(data.game.id)}&pin=${encodeURIComponent(data.game.pin)}`;

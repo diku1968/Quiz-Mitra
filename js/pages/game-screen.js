@@ -292,7 +292,8 @@ async function initPlayerArena() {
   if (stateSelect) stateSelect.classList.add('hidden');
 
   const saved = loadPlayerSession();
-  if (!saved || !saved.reconnectToken || !saved.pin) {
+  const savedPlayerId = saved?.playerId || saved?.participantId || '';
+  if (!saved || !saved.pin || !savedPlayerId) {
     if (stage) {
       clear(stage);
       stage.appendChild(
@@ -307,11 +308,12 @@ async function initPlayerArena() {
     return;
   }
 
-  // Reconnect / hydrate live state strictly from server
+  // Reconnect / hydrate live state directly from Supabase tables
   const {data, error} = await joinLiveGame({
     pin: saved.pin,
     nickname: saved.nickname,
-    reconnectToken: saved.reconnectToken,
+    playerId: savedPlayerId,
+    reconnectToken: saved.reconnectToken || '',
     avatarUrl: saved.avatarUrl || loadLocalPlayerAvatar(),
   });
 
@@ -336,7 +338,7 @@ async function initPlayerArena() {
   playerState.playerId = data.player.id;
   playerState.nickname = data.player.nickname;
   playerState.avatarUrl = data.player.avatar_url || saved.avatarUrl || loadLocalPlayerAvatar();
-  playerState.reconnectToken = data.reconnectToken;
+  playerState.reconnectToken = data.reconnectToken || saved.reconnectToken || '';
   playerState.score = data.player.score || 0;
   playerState.status = data.game.status;
   playerState.questionIndex = data.game.currentQuestionIndex || 0;
@@ -349,6 +351,7 @@ async function initPlayerArena() {
   savePlayerSession({
     gameId: playerState.gameId,
     pin: playerState.pin,
+    participantId: playerState.playerId,
     playerId: playerState.playerId,
     nickname: playerState.nickname,
     avatarUrl: playerState.avatarUrl,
