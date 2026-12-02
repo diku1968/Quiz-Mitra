@@ -5,7 +5,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 export const DEFAULT_SUPABASE_URL = 'https://osoimvmrzivjkmwplmuv.supabase.co';
 
 // નીચેની લાઈનમાં <PASTE_YOUR_SUPABASE_ANON_KEY_HERE> કાઢીને તમારી Supabase માંથી લીધેલી anon key પેસ્ટ કરો:
-export const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'અહીં_તમારી_SUPABASE_ANON_KEY_મૂકો';
+export const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_xNCZz-Z1D9oC-cvR3iSXhA_nnzhMEHH';
 
 let cachedClient = null;
 
