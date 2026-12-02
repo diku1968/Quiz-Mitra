@@ -145,6 +145,23 @@ function startCountdownLoop() {
   }, 500);
 }
 
+function mergeHostPlayers(incoming = []) {
+  const prevById = new Map(hostState.players.map((p) => [p.id, p]));
+  const merged = (incoming || []).map((p) => {
+    const prev = prevById.get(p.id);
+    return {
+      ...p,
+      score: Math.max(Number(p.score || 0), Number(prev?.score || 0)),
+      correct_count: Math.max(Number(p.correct_count || 0), Number(prev?.correct_count || 0)),
+    };
+  });
+  return merged.sort((a, b) => {
+    const diff = Number(b.score || 0) - Number(a.score || 0);
+    if (diff !== 0) return diff;
+    return String(a.joined_at || '').localeCompare(String(b.joined_at || ''));
+  });
+}
+
 function renderRoster() {
   if (playerCountEl) {
     playerCountEl.textContent = `${hostState.players.length} players joined`;
@@ -155,15 +172,23 @@ function renderRoster() {
     rosterEl.appendChild(el('li', {className: 'text-on-dark-muted', text: 'Waiting for players to join with PIN...'}));
     return;
   }
-  for (const player of hostState.players) {
+  const sorted = [...hostState.players].sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+  for (const player of sorted) {
+    const score = Number(player.score || 0);
     rosterEl.appendChild(
-      el('li', {className: 'player-tile player-chip'}, [
-        createAvatarNode({
-          src: player.avatar_url || player.avatarUrl || '',
-          name: player.nickname,
-          size: 'xs',
+      el('li', {className: 'player-tile roster-item between'}, [
+        el('span', {className: 'player-chip'}, [
+          createAvatarNode({
+            src: player.avatar_url || player.avatarUrl || '',
+            name: player.nickname,
+            size: 'xs',
+          }),
+          el('span', {text: player.nickname}),
+        ]),
+        el('span', {
+          className: `badge roster-score-badge font-mono${score > 0 ? ' is-scored' : ''}`,
+          text: `${score.toLocaleString()} pts`,
         }),
-        el('span', {text: player.nickname}),
       ]),
     );
   }
@@ -434,7 +459,13 @@ async function handleHostAction(action) {
     hostState.currentQuestion = question;
   }
   if (Array.isArray(leaderboard)) {
-    hostState.players = leaderboard;
+    hostState.players = mergeHostPlayers(leaderboard);
+  }
+  if (action === 'reveal' || action === 'next' || action === 'skip' || action === 'end') {
+    const {players: latestParticipants} = await fetchLivePlayers(hostState.gameId);
+    if (Array.isArray(latestParticipants) && latestParticipants.length > 0) {
+      hostState.players = mergeHostPlayers(latestParticipants);
+    }
   }
   hostState.distribution = distribution || null;
 
@@ -491,8 +522,11 @@ async function createAndAttachLiveGame(quizId) {
   hostState.unsubscribeRealtime = subscribeToLiveGame({
     gameId: hostState.gameId,
     onPlayersChange: (updatedPlayers) => {
-      hostState.players = updatedPlayers;
+      hostState.players = mergeHostPlayers(updatedPlayers);
       renderRoster();
+      if (hostState.status === S.LEADERBOARD || hostState.status === S.FINAL_RESULTS) {
+        renderStage();
+      }
     },
     onConnectionChange: (connStatus) => {
       if (connStatus === 'CHANNEL_ERROR' || connStatus === 'TIMED_OUT') {

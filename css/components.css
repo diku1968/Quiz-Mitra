@@ -1378,6 +1378,24 @@ body.arena-body .avatar-upload-bar {
   color: #475569;
 }
 
+/* ── Host Lobby Roster Score Badge ── */
+.roster-item {
+  gap: var(--space-3);
+}
 
+.roster-score-badge {
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
 
-
+.roster-score-badge.is-scored {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde68a;
+  border-color: rgba(245, 158, 11, 0.5);
+}

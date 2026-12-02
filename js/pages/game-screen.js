@@ -45,9 +45,13 @@ const playerState = {
   remainingSeconds: 0,
   selectedId: null,
   submittedQuestionIndex: -1,
+  scoredQuestionIndex: -1,
+  answeredAtMs: 0,
+  questionStartedAtMs: 0,
   revealedCorrectId: null,
   revealedExplanation: '',
   score: liveMode ? 0 : 1850,
+  lastRoundEarned: 0,
   leaderboard: liveMode ? [] : [...MOCK_LOBBY_PLAYERS],
   timerId: null,
   unsubRealtime: null,
@@ -95,6 +99,7 @@ async function handleAnswerClick(optionId) {
 
   playerState.selectedId = optionId;
   playerState.submittedQuestionIndex = playerState.questionIndex;
+  playerState.answeredAtMs = Date.now();
 
   if (!liveMode) {
     playerState.status = S.ANSWER_LOCKED;
@@ -218,7 +223,7 @@ function render() {
       el('div', {className: 'between'}, [
         el('span', {className: 'font-mono', text: `Q${playerState.questionIndex + 1} · ${playerState.status}`}),
         el('div', {className: 'cluster'}, [
-          el('span', {className: 'font-mono', text: `Score: ${playerState.score.toLocaleString()}`}),
+          el('span', {id: 'player-score-readout', className: 'font-mono', text: `Score: ${playerState.score.toLocaleString()}`}),
           playerState.status === S.ANSWER_SUBMISSION && liveMode
             ? el('span', {id: 'player-timer-readout', className: 'font-mono', text: `${playerState.remainingSeconds}s`})
             : null,
@@ -258,7 +263,9 @@ function render() {
               className: `form-alert ${playerState.selectedId === correctId ? 'is-success' : 'is-error'}`,
               text:
                 playerState.selectedId === correctId
-                  ? 'Correct answer! Points updated on the live leaderboard.'
+                  ? playerState.lastRoundEarned > 0
+                    ? `Correct answer! +${playerState.lastRoundEarned.toLocaleString()} pts (Total: ${playerState.score.toLocaleString()} pts)`
+                    : `Correct answer! Total score: ${playerState.score.toLocaleString()} pts.`
                   : 'Round revealed. Watch the leaderboard for updated standings.',
             }),
             explanation
@@ -373,9 +380,14 @@ async function initPlayerArena() {
       if (playerState.questionIndex !== prevIdx || (row.status === S.ANSWER_SUBMISSION && !playerState.currentQuestion)) {
         playerState.selectedId = null;
         playerState.submittedQuestionIndex = -1;
+        playerState.answeredAtMs = 0;
+        playerState.lastRoundEarned = 0;
+        playerState.questionStartedAtMs = row.question_started_at ? new Date(row.question_started_at).getTime() : Date.now();
         if (row.quiz_id) {
           playerState.currentQuestion = await fetchQuestionPublicByPosition(row.quiz_id, playerState.questionIndex);
         }
+      } else if (row.status === S.ANSWER_SUBMISSION && row.question_started_at) {
+        playerState.questionStartedAtMs = new Date(row.question_started_at).getTime();
       }
 
       if (row.status === S.ANSWER_SUBMISSION) {
@@ -384,11 +396,37 @@ async function initPlayerArena() {
         stopTimer();
       }
 
-      if (row.status === S.LEADERBOARD || row.status === S.FINAL_RESULTS) {
+      if (row.status === S.ANSWER_REVEAL || row.status === S.LEADERBOARD || row.status === S.FINAL_RESULTS) {
         const {players} = await fetchLivePlayers(playerState.gameId);
-        playerState.leaderboard = players;
         const me = players.find((p) => p.id === playerState.playerId);
-        if (me) playerState.score = me.score || 0;
+        const serverScore = Number(me?.score || 0);
+
+        if (serverScore > playerState.score) {
+          playerState.lastRoundEarned = serverScore - playerState.score;
+          playerState.score = serverScore;
+          playerState.scoredQuestionIndex = playerState.questionIndex;
+        } else if (
+          row.status === S.ANSWER_REVEAL &&
+          playerState.scoredQuestionIndex !== playerState.questionIndex &&
+          playerState.submittedQuestionIndex === playerState.questionIndex &&
+          playerState.selectedId &&
+          playerState.revealedCorrectId &&
+          String(playerState.selectedId).trim().toLowerCase() === String(playerState.revealedCorrectId).trim().toLowerCase()
+        ) {
+          const totalMs = Math.max(1000, Number(playerState.currentQuestion?.timer_seconds || 20) * 1000);
+          const elapsedMs = playerState.questionStartedAtMs
+            ? Math.max(0, Math.min(totalMs, (playerState.answeredAtMs || Date.now()) - playerState.questionStartedAtMs))
+            : 0;
+          const remainingRatio = Math.max(0, Math.min(1, (totalMs - elapsedMs) / totalMs));
+          const earned = Math.round(Number(playerState.currentQuestion?.points || 1000) * (0.5 + 0.5 * remainingRatio));
+          playerState.lastRoundEarned = earned;
+          playerState.score += earned;
+          playerState.scoredQuestionIndex = playerState.questionIndex;
+        }
+
+        playerState.leaderboard = players.map((p) =>
+          p.id === playerState.playerId ? {...p, score: Math.max(Number(p.score || 0), playerState.score)} : p,
+        );
       }
 
       if (isTerminalGameState(row.status)) {
@@ -398,9 +436,20 @@ async function initPlayerArena() {
       render();
     },
     onPlayersChange: (players) => {
-      playerState.leaderboard = players;
       const me = players.find((p) => p.id === playerState.playerId);
-      if (me) playerState.score = me.score || 0;
+      if (me && Number(me.score || 0) > playerState.score) {
+        playerState.score = Number(me.score || 0);
+      }
+      playerState.leaderboard = players.map((p) =>
+        p.id === playerState.playerId ? {...p, score: Math.max(Number(p.score || 0), playerState.score)} : p,
+      );
+      if (
+        playerState.status === S.ANSWER_REVEAL ||
+        playerState.status === S.LEADERBOARD ||
+        playerState.status === S.FINAL_RESULTS
+      ) {
+        render();
+      }
     },
     onConnectionChange: (connStatus) => {
       if (connStatus === 'CHANNEL_ERROR' || connStatus === 'TIMED_OUT') {

@@ -4,7 +4,9 @@
 
 -- Ensure avatar_url column exists on game_players
 alter table public.game_players
-  add column if not exists avatar_url text not null default '';
+  add column if not exists avatar_url text default '';
+alter table public.game_players
+  alter column avatar_url drop not null;
 
 -- ── 1. Direct Host RLS Policies on public.live_games ──────────────────────────
 drop policy if exists "live_games_insert_host" on public.live_games;
@@ -32,6 +34,8 @@ create policy "live_games_update_host_or_admin"
   with check (host_id = auth.uid() or public.is_admin());
 
 -- Direct player join policy on public.game_players (guests + signed-in players joining an active room)
+grant insert on public.game_players to anon, authenticated;
+
 drop policy if exists "game_players_insert_active_game" on public.game_players;
 create policy "game_players_insert_active_game"
   on public.game_players for insert
@@ -49,6 +53,10 @@ create policy "game_players_insert_active_game"
   );
 
 -- Direct player answer submission policy on public.game_answers (fallback when RPC is not used)
+grant insert on public.game_answers to anon, authenticated;
+grant update on public.game_players to authenticated;
+grant update on public.game_answers to authenticated;
+
 drop policy if exists "game_answers_insert_active_game" on public.game_answers;
 create policy "game_answers_insert_active_game"
   on public.game_answers for insert
@@ -63,6 +71,48 @@ create policy "game_answers_insert_active_game"
       select 1 from public.game_players p
       where p.id = game_answers.player_id
         and p.game_id = game_answers.game_id
+    )
+  );
+
+drop policy if exists "game_players_update_host_or_admin" on public.game_players;
+create policy "game_players_update_host_or_admin"
+  on public.game_players for update
+  to authenticated
+  using (
+    public.is_admin()
+    or exists (
+      select 1 from public.live_games g
+      where g.id = game_players.game_id
+        and g.host_id = auth.uid()
+    )
+  )
+  with check (
+    public.is_admin()
+    or exists (
+      select 1 from public.live_games g
+      where g.id = game_players.game_id
+        and g.host_id = auth.uid()
+    )
+  );
+
+drop policy if exists "game_answers_update_host_or_admin" on public.game_answers;
+create policy "game_answers_update_host_or_admin"
+  on public.game_answers for update
+  to authenticated
+  using (
+    public.is_admin()
+    or exists (
+      select 1 from public.live_games g
+      where g.id = game_answers.game_id
+        and g.host_id = auth.uid()
+    )
+  )
+  with check (
+    public.is_admin()
+    or exists (
+      select 1 from public.live_games g
+      where g.id = game_answers.game_id
+        and g.host_id = auth.uid()
     )
   );
 

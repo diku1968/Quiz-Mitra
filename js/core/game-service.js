@@ -307,7 +307,7 @@ export async function joinLiveGame({pin, nickname = '', reconnectToken = '', ava
         nickname: cleanNick,
         nickname_normalized: nicknameNormalized,
         reconnect_token_hash: tokenHash,
-        avatar_url: cleanAvatar || null,
+        avatar_url: cleanAvatar || '',
         is_connected: true,
       })
       .select(safeSelectWithAvatar)
@@ -325,6 +325,24 @@ export async function joinLiveGame({pin, nickname = '', reconnectToken = '', ava
           is_connected: true,
         })
         .select(safeSelectNoAvatar)
+        .single();
+    } else if (
+      insertRes.error &&
+      String(insertRes.error.code || '') === '23503' &&
+      currentUserId
+    ) {
+      insertRes = await client
+        .from('game_players')
+        .insert({
+          game_id: game.id,
+          user_id: null,
+          nickname: cleanNick,
+          nickname_normalized: nicknameNormalized,
+          reconnect_token_hash: tokenHash,
+          avatar_url: cleanAvatar || '',
+          is_connected: true,
+        })
+        .select(safeSelectWithAvatar)
         .single();
     } else if (insertRes.error && isMissingTableError(insertRes.error, 'game_players')) {
       insertRes = await client
@@ -466,7 +484,11 @@ export async function submitLiveAnswer({gameId, playerId, questionIndex, selecte
   }
 
   // Direct table fallback when live_submit_answer_rpc is not installed
-  const {data: game} = await client.from('live_games').select('id, quiz_id, status').eq('id', gameId).maybeSingle();
+  const {data: game} = await client
+    .from('live_games')
+    .select('id, quiz_id, status, question_started_at')
+    .eq('id', gameId)
+    .maybeSingle();
   if (!game || game.status !== CONFIG.GAME_STATES.ANSWER_SUBMISSION) {
     return {data: null, error: 'Answers are currently locked for this round.'};
   }
@@ -475,12 +497,18 @@ export async function submitLiveAnswer({gameId, playerId, questionIndex, selecte
     return {data: null, error: 'Question not found for this round.'};
   }
 
+  const totalMs = Math.max(1000, Number(question.timer_seconds || 20) * 1000);
+  const elapsedMs = game.question_started_at
+    ? Math.max(0, Math.min(totalMs, Math.round(Date.now() - new Date(game.question_started_at).getTime())))
+    : 0;
+
   const {error: ansErr} = await client.from('game_answers').insert({
     game_id: gameId,
     player_id: playerId,
     question_id: question.id,
     question_index: Number(questionIndex),
     selected_option_id: String(selectedOptionId || '').trim(),
+    response_time_ms: elapsedMs,
   });
 
   if (ansErr) {
@@ -492,9 +520,131 @@ export async function submitLiveAnswer({gameId, playerId, questionIndex, selecte
   return {data: {accepted: true, questionIndex: Number(questionIndex)}, error: null};
 }
 
+function calculateRoundPoints({points = 1000, timerSeconds = 20, responseTimeMs = 0}) {
+  const totalMs = Math.max(1000, Number(timerSeconds || 20) * 1000);
+  const clampedMs = Math.max(0, Math.min(totalMs, Number(responseTimeMs || 0)));
+  const remainingRatio = Math.max(0, Math.min(1, (totalMs - clampedMs) / totalMs));
+  return Math.round(Number(points || 1000) * (0.5 + 0.5 * remainingRatio));
+}
+
+/**
+ * Host-side scoring reconciler: computes real cumulative scores from public.game_answers + quiz_answer_keys
+ * and persists updates to public.game_players (works both with and without server RPCs).
+ */
+async function syncHostScoresAndLeaderboard(client, gameId, quizId) {
+  const {players} = await fetchLivePlayers(gameId);
+  if (!players.length) return [];
+
+  const [answersRes, questionsRes, keysRes] = await Promise.all([
+    client
+      .from('game_answers')
+      .select('id, player_id, question_id, question_index, selected_option_id, response_time_ms, is_correct, points_awarded')
+      .eq('game_id', gameId)
+      .order('question_index', {ascending: true}),
+    client.from('questions').select('id, position, points, timer_seconds').eq('quiz_id', quizId),
+    client.from('quiz_answer_keys').select('question_id, correct_option_id').eq('quiz_id', quizId),
+  ]);
+
+  const allAnswers = answersRes.data || [];
+  if (!allAnswers.length) {
+    return sortLeaderboard(players);
+  }
+
+  const questionById = new Map((questionsRes.data || []).map((q) => [q.id, q]));
+  const questionByPos = new Map((questionsRes.data || []).map((q) => [Number(q.position), q]));
+  const keyByQuestionId = new Map(
+    (keysRes.data || []).map((k) => [k.question_id, String(k.correct_option_id || '').trim().toLowerCase()]),
+  );
+
+  const statsByPlayer = new Map();
+  const answersToUpdate = [];
+
+  for (const ans of allAnswers) {
+    const q = questionById.get(ans.question_id) || questionByPos.get(Number(ans.question_index));
+    const expectedId = q ? keyByQuestionId.get(q.id) || '' : '';
+    const selectedId = String(ans.selected_option_id || '').trim().toLowerCase();
+
+    let isCorrect = Boolean(ans.is_correct);
+    let pointsAwarded = Number(ans.points_awarded || 0);
+
+    if (expectedId && !isCorrect && pointsAwarded === 0) {
+      isCorrect = selectedId !== '' && selectedId === expectedId;
+      pointsAwarded = isCorrect
+        ? calculateRoundPoints({
+            points: q?.points || 1000,
+            timerSeconds: q?.timer_seconds || 20,
+            responseTimeMs: ans.response_time_ms || 0,
+          })
+        : 0;
+      if (isCorrect && pointsAwarded > 0) {
+        answersToUpdate.push({id: ans.id, is_correct: true, points_awarded: pointsAwarded});
+      }
+    }
+
+    const prev = statsByPlayer.get(ans.player_id) || {score: 0, correct_count: 0, streak: 0};
+    prev.score += pointsAwarded;
+    if (isCorrect) {
+      prev.correct_count += 1;
+      prev.streak += 1;
+    } else {
+      prev.streak = 0;
+    }
+    statsByPlayer.set(ans.player_id, prev);
+  }
+
+  // Best-effort persist scored answers and player totals (works whenever host UPDATE RLS is enabled)
+  if (answersToUpdate.length) {
+    await Promise.all(
+      answersToUpdate.map((u) =>
+        client
+          .from('game_answers')
+          .update({is_correct: u.is_correct, points_awarded: u.points_awarded})
+          .eq('id', u.id),
+      ),
+    ).catch(() => {});
+  }
+
+  const enrichedPlayers = [];
+  const playerUpdatePromises = [];
+
+  for (const player of players) {
+    const computed = statsByPlayer.get(player.id);
+    const storedScore = Number(player.score || 0);
+    const finalScore = Math.max(storedScore, computed?.score || 0);
+    const finalCorrect = Math.max(Number(player.correct_count || 0), computed?.correct_count || 0);
+    const finalStreak = computed ? computed.streak : Number(player.streak || 0);
+
+    if (computed && (finalScore > storedScore || finalCorrect > Number(player.correct_count || 0))) {
+      playerUpdatePromises.push(
+        client
+          .from('game_players')
+          .update({
+            score: finalScore,
+            correct_count: finalCorrect,
+            streak: finalStreak,
+          })
+          .eq('id', player.id),
+      );
+    }
+
+    enrichedPlayers.push({
+      ...player,
+      score: finalScore,
+      correct_count: finalCorrect,
+      streak: finalStreak,
+    });
+  }
+
+  if (playerUpdatePromises.length) {
+    await Promise.all(playerUpdatePromises).catch(() => {});
+  }
+
+  return sortLeaderboard(enrichedPlayers);
+}
+
 /**
  * Reveals the current question's correct answer, explanation, and vote distribution via PostgreSQL RPC
- * (with direct owner/admin table fallback if RPC is not installed yet).
+ * (with direct owner/admin table fallback that computes real votes & scores if RPC is not installed yet).
  */
 export async function revealLiveAnswer(gameId) {
   const client = getSupabaseClient();
@@ -535,6 +685,23 @@ export async function revealLiveAnswer(gameId) {
     explanation = keyRow?.explanation || '';
   }
 
+  // Build real vote distribution for this question from public.game_answers
+  const {data: roundAnswers} = await client
+    .from('game_answers')
+    .select('selected_option_id')
+    .eq('game_id', gameId)
+    .eq('question_index', Number(game.current_question_index || 0));
+
+  const distribution = {};
+  for (const row of roundAnswers || []) {
+    const optId = String(row.selected_option_id || '').trim();
+    if (!optId) continue;
+    distribution[optId] = (distribution[optId] || 0) + 1;
+  }
+
+  // Reconcile & persist player scores before broadcasting ANSWER_REVEAL so players immediately receive updated scores
+  const scoredLeaderboard = await syncHostScoresAndLeaderboard(client, gameId, game.quiz_id);
+
   const {data: updated, error: updErr} = await client
     .from('live_games')
     .update({
@@ -551,8 +718,7 @@ export async function revealLiveAnswer(gameId) {
     return {data: null, error: formatLiveDbError(updErr, 'Could not reveal answer.')};
   }
 
-  const {players} = await fetchLivePlayers(gameId);
-  return {data: {game: updated, distribution: {}, leaderboard: players}, error: null};
+  return {data: {game: updated, distribution, leaderboard: scoredLeaderboard}, error: null};
 }
 
 /**
@@ -578,8 +744,8 @@ export async function nextLiveQuestion(gameId, {skip = false} = {}) {
     if (lbErr || !lbGame) {
       return {data: null, error: formatLiveDbError(lbErr, 'Could not switch to leaderboard.')};
     }
-    const {players} = await fetchLivePlayers(gameId);
-    return {data: {game: lbGame, leaderboard: players}, error: null};
+    const leaderboard = await syncHostScoresAndLeaderboard(client, gameId, game.quiz_id);
+    return {data: {game: lbGame, leaderboard}, error: null};
   }
 
   const nextIdx = Number(game.current_question_index || 0) + 1;
@@ -611,8 +777,8 @@ export async function nextLiveQuestion(gameId, {skip = false} = {}) {
     return {data: null, error: formatLiveDbError(updErr, 'Could not advance to next question.')};
   }
 
-  const {players} = await fetchLivePlayers(gameId);
-  return {data: {game: updated, question: nextQuestion, leaderboard: players}, error: null};
+  const leaderboard = await syncHostScoresAndLeaderboard(client, gameId, game.quiz_id);
+  return {data: {game: updated, question: nextQuestion, leaderboard}, error: null};
 }
 
 /**
@@ -702,8 +868,8 @@ export async function endLiveGame(gameId, {finalize = false} = {}) {
     return {data: null, error: formatLiveDbError(updErr, 'Could not end live game.')};
   }
 
-  const {players} = await fetchLivePlayers(gameId);
-  return {data: {game: updated, leaderboard: players}, error: null};
+  const leaderboard = await syncHostScoresAndLeaderboard(client, gameId, updated.quiz_id);
+  return {data: {game: updated, leaderboard}, error: null};
 }
 
 /**
@@ -765,8 +931,9 @@ export async function fetchLivePlayers(gameId) {
   } else if (error && isMissingTableError(error, 'game_players')) {
     const fallback = await client
       .from('live_game_participants')
-      .select('*')
+      .select('id, nickname, avatar_url, score')
       .eq('game_id', gameId)
+      .order('score', {ascending: false})
       .limit(50);
     data = fallback.data;
     error = fallback.error;
@@ -802,6 +969,15 @@ export function subscribeToLiveGame({gameId, onGameChange, onPlayersChange, onCo
   }
 
   let closed = false;
+
+  async function notifyPlayersUpdated() {
+    if (closed) return;
+    const {players} = await fetchLivePlayers(gameId);
+    if (!closed && typeof onPlayersChange === 'function') {
+      onPlayersChange(players);
+    }
+  }
+
   const channel = client
     .channel(`game:${gameId}`)
     .on(
@@ -820,14 +996,23 @@ export function subscribeToLiveGame({gameId, onGameChange, onPlayersChange, onCo
     )
     .on(
       'postgres_changes',
-      {event: '*', schema: 'public', table: 'game_players', filter: `game_id=eq.${gameId}`},
-      async () => {
-        if (closed) return;
-        const {players} = await fetchLivePlayers(gameId);
-        if (!closed && typeof onPlayersChange === 'function') {
-          onPlayersChange(players);
-        }
-      },
+      {event: 'INSERT', schema: 'public', table: 'game_players', filter: `game_id=eq.${gameId}`},
+      notifyPlayersUpdated,
+    )
+    .on(
+      'postgres_changes',
+      {event: 'UPDATE', schema: 'public', table: 'game_players', filter: `game_id=eq.${gameId}`},
+      notifyPlayersUpdated,
+    )
+    .on(
+      'postgres_changes',
+      {event: 'INSERT', schema: 'public', table: 'live_game_participants', filter: `game_id=eq.${gameId}`},
+      notifyPlayersUpdated,
+    )
+    .on(
+      'postgres_changes',
+      {event: 'UPDATE', schema: 'public', table: 'live_game_participants', filter: `game_id=eq.${gameId}`},
+      notifyPlayersUpdated,
     )
     .subscribe((status) => {
       if (!closed && typeof onConnectionChange === 'function') {
