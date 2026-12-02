@@ -1,4 +1,4 @@
-import {createClient} from '@supabase/supabase-js';
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 // Public browser credentials fallback for static GitHub Pages deployments (no build-time env injection).
 // Only public anon/publishable keys belong here — NEVER place a service_role or sb_secret_ key in frontend code.
