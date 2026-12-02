@@ -1,10 +1,11 @@
-import {createClient} from '@supabase/supabase-js';
+// 1. CDN import for static browser execution on GitHub Pages
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 // Public browser credentials fallback for static GitHub Pages deployments (no build-time env injection).
-// Replace DEFAULT_SUPABASE_PUBLISHABLE_KEY with your Supabase public anon/publishable key only.
-// NEVER place a service_role or sb_secret_ key in frontend code.
 export const DEFAULT_SUPABASE_URL = 'https://osoimvmrzivjkmwplmuv.supabase.co';
-export const DEFAULT_SUPABASE_PUBLISHABLE_KEY = '<PASTE_YOUR_SUPABASE_ANON_KEY_HERE>';
+
+// નીચેની લાઈનમાં <PASTE_YOUR_SUPABASE_ANON_KEY_HERE> કાઢીને તમારી Supabase માંથી લીધેલી anon key પેસ્ટ કરો:
+export const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'અહીં_તમારી_SUPABASE_ANON_KEY_મૂકો';
 
 let cachedClient = null;
 
@@ -52,8 +53,6 @@ export function getSupabaseConfig() {
       ? `${window.location.origin.replace(/\/$/, '')}${String(window.location.pathname || '').replace(/\/[^/]*$/, '')}`
       : '';
 
-  // Prevent stale localhost URLs (e.g. localhost:5173) from breaking email confirmation links
-  // when running on another local port (e.g. :3000), AI Studio preview, or GitHub Pages subpaths.
   const useBrowserOrigin =
     Boolean(browserBaseUrl) &&
     (!envSiteUrl || isPlaceholder(envSiteUrl) || (isLocalhostUrl(envSiteUrl) && envSiteUrl !== browserBaseUrl));
@@ -67,7 +66,6 @@ export function isSupabaseConfigured() {
   if (isPlaceholder(url) || isPlaceholder(publishableKey)) {
     return false;
   }
-  // Defense-in-depth: never allow a server-side secret key in the browser client.
   if (isSecretKeyFormat(publishableKey)) {
     return false;
   }
@@ -166,7 +164,7 @@ export function formatSupabaseError(error, fallback = 'Something went wrong. Ple
   }
 
   if (lower.includes('schema cache') || lower.includes('could not find the table') || lower.includes('relation "public.')) {
-    return 'Your Supabase database tables have not been created yet. Run supabase/migrations/202611290001_initial_schema.sql and 202611290002_rls_and_storage.sql in your Supabase SQL Editor, then refresh this page.';
+    return 'Your Supabase database tables have not been created yet. Run migrations in your Supabase SQL Editor, then refresh this page.';
   }
 
   return rawMessage || fallback;
