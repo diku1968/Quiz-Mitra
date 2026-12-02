@@ -1,10 +1,8 @@
-// 1. CDN import for static browser execution on GitHub Pages
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import {createClient} from '@supabase/supabase-js';
 
 // Public browser credentials fallback for static GitHub Pages deployments (no build-time env injection).
+// Only public anon/publishable keys belong here — NEVER place a service_role or sb_secret_ key in frontend code.
 export const DEFAULT_SUPABASE_URL = 'https://osoimvmrzivjkmwplmuv.supabase.co';
-
-// નીચેની લાઈનમાં <PASTE_YOUR_SUPABASE_ANON_KEY_HERE> કાઢીને તમારી Supabase માંથી લીધેલી anon key પેસ્ટ કરો:
 export const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_xNCZz-Z1D9oC-cvR3iSXhA_nnzhMEHH';
 
 let cachedClient = null;
@@ -16,18 +14,23 @@ function readEnvValue(key) {
   return String(viteVal || winVal || '').trim();
 }
 
-function isPlaceholder(value) {
+export function isPlaceholder(value) {
   if (!value) return true;
-  const upper = value.toUpperCase();
-  return (
+  const trimmed = String(value).trim();
+  const upper = trimmed.toUpperCase();
+  const hasPlaceholderToken =
     upper.includes('YOUR_PROJECT_REF') ||
     upper.includes('YOUR_KEY_HERE') ||
     upper.includes('YOUR_SUPABASE') ||
     upper.includes('ANON_KEY_HERE') ||
     upper.includes('PASTE_YOUR_') ||
     upper.includes('PLACEHOLDER') ||
-    upper.includes('MY_')
-  );
+    upper.includes('MY_');
+  if (hasPlaceholderToken) return true;
+  if (trimmed.startsWith('sb_publishable_')) {
+    return trimmed.length <= 'sb_publishable_'.length;
+  }
+  return false;
 }
 
 function isSecretKeyFormat(value) {
@@ -53,6 +56,8 @@ export function getSupabaseConfig() {
       ? `${window.location.origin.replace(/\/$/, '')}${String(window.location.pathname || '').replace(/\/[^/]*$/, '')}`
       : '';
 
+  // Prevent stale localhost URLs (e.g. localhost:5173) from breaking email confirmation links
+  // when running on another local port (e.g. :3000), AI Studio preview, or GitHub Pages subpaths.
   const useBrowserOrigin =
     Boolean(browserBaseUrl) &&
     (!envSiteUrl || isPlaceholder(envSiteUrl) || (isLocalhostUrl(envSiteUrl) && envSiteUrl !== browserBaseUrl));
@@ -66,6 +71,7 @@ export function isSupabaseConfigured() {
   if (isPlaceholder(url) || isPlaceholder(publishableKey)) {
     return false;
   }
+  // Defense-in-depth: never allow a server-side secret key in the browser client.
   if (isSecretKeyFormat(publishableKey)) {
     return false;
   }
@@ -164,7 +170,7 @@ export function formatSupabaseError(error, fallback = 'Something went wrong. Ple
   }
 
   if (lower.includes('schema cache') || lower.includes('could not find the table') || lower.includes('relation "public.')) {
-    return 'Your Supabase database tables have not been created yet. Run migrations in your Supabase SQL Editor, then refresh this page.';
+    return 'Your Supabase database tables have not been created yet. Run supabase/migrations/202611290001_initial_schema.sql and 202611290002_rls_and_storage.sql in your Supabase SQL Editor, then refresh this page.';
   }
 
   return rawMessage || fallback;

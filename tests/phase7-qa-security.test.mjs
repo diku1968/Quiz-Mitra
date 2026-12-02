@@ -67,13 +67,13 @@ function listFilesRecursive(dir, extFilter) {
  * 1. AUTHENTICATION & SUPABASE CONFIGURATION SAFETY
  * ========================================================================== */
 
-test('Auth/Config: rejects missing credentials, placeholders, and sb_secret_ keys in browser', () => {
+test('Auth/Config: seamlessly uses public GitHub Pages defaults and rejects placeholders and sb_secret_ keys in browser', () => {
   const prevWindow = globalThis.window;
   try {
-    // Missing env / window config
+    // Missing env / window config automatically falls back to permanent public credentials
     globalThis.window = {location: {origin: 'https://quizmitra.pages.dev'}};
-    assert.equal(isSupabaseConfigured(), false);
-    assert.equal(getSupabaseClient(), null);
+    assert.equal(isSupabaseConfigured(), true);
+    assert.equal(getSupabaseConfig().url, 'https://osoimvmrzivjkmwplmuv.supabase.co');
 
     // Placeholder key must be rejected
     globalThis.window.__QUIZMITRA_CONFIG__ = {
@@ -81,6 +81,7 @@ test('Auth/Config: rejects missing credentials, placeholders, and sb_secret_ key
       VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_YOUR_KEY_HERE',
     };
     assert.equal(isSupabaseConfigured(), false);
+    assert.equal(getSupabaseClient(), null);
 
     // Server-side secret key format must NEVER be accepted in browser
     globalThis.window.__QUIZMITRA_CONFIG__ = {

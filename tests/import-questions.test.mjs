@@ -14,7 +14,13 @@ import {
   validateImportedRows,
   validateImportFileMeta,
 } from '../js/core/import-questions-parser.js';
-import {DEFAULT_SUPABASE_URL, getSupabaseConfig} from '../js/core/supabase-client.js';
+import {
+  DEFAULT_SUPABASE_PUBLISHABLE_KEY,
+  DEFAULT_SUPABASE_URL,
+  getSupabaseConfig,
+  isPlaceholder,
+  isSupabaseConfigured,
+} from '../js/core/supabase-client.js';
 
 const ALL_HTML_PAGES = [
   'index.html',
@@ -268,10 +274,15 @@ test('GitHub Pages Subpath: vite base is relative, zero <base> tags, importmap p
   }
 });
 
-test('GitHub Pages Deployment: Supabase URL fallback, relative logo with error fallback, superadmin email, and default public visibility', () => {
-  // 1. Public Supabase fallback URL is configured when env vars are absent
+test('GitHub Pages Deployment: Supabase URL & publishable key fallback, relative logo with error fallback, superadmin email, and default public visibility', () => {
+  // 1. Public Supabase fallback URL & publishable key are configured seamlessly when env vars are absent
   assert.equal(DEFAULT_SUPABASE_URL, 'https://osoimvmrzivjkmwplmuv.supabase.co');
+  assert.equal(DEFAULT_SUPABASE_PUBLISHABLE_KEY, 'sb_publishable_xNCZz-Z1D9oC-cvR3iSXhA_nnzhMEHH');
+  assert.equal(isPlaceholder(DEFAULT_SUPABASE_PUBLISHABLE_KEY), false);
+  assert.equal(isPlaceholder('sb_publishable_YOUR_KEY_HERE'), true);
   assert.equal(getSupabaseConfig().url, 'https://osoimvmrzivjkmwplmuv.supabase.co');
+  assert.equal(getSupabaseConfig().publishableKey, 'sb_publishable_xNCZz-Z1D9oC-cvR3iSXhA_nnzhMEHH');
+  assert.equal(isSupabaseConfigured(), true);
 
   // 2. Brand logo uses ./src/assets/images/... (works in raw GitHub Pages & Vite builds) and file exists
   assert.equal(CONFIG.BRAND_LOGO_URL, './src/assets/images/brand_logo_dp.png');
