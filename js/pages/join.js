@@ -37,6 +37,9 @@ function renderJoinAvatar() {
 const prefilledPin = (getQueryParam('pin') || '').replace(/\D/g, '').slice(0, 6);
 if (pinInput && prefilledPin) {
   pinInput.value = prefilledPin;
+  if (prefilledPin.length === 6 && nicknameInput) {
+    window.setTimeout(() => nicknameInput.focus(), 60);
+  }
 } else {
   const previous = loadPlayerSession();
   if (previous?.pin && pinInput && !pinInput.value) {

@@ -74,6 +74,40 @@ function cleanupRealtime() {
   }
 }
 
+function buildJoinUrl(pin) {
+  try {
+    return new URL(`./join.html?pin=${encodeURIComponent(pin)}`, window.location.href).toString();
+  } catch {
+    return `./join.html?pin=${encodeURIComponent(pin)}`;
+  }
+}
+
+async function renderQrCanvas(canvas, joinUrl, fallbackEl) {
+  try {
+    const mod = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm');
+    const qr = mod?.toCanvas ? mod : mod?.default || mod;
+    if (typeof qr?.toCanvas !== 'function') {
+      throw new Error('QR renderer unavailable');
+    }
+    await qr.toCanvas(canvas, joinUrl, {
+      width: 184,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: {
+        dark: '#0f172a',
+        light: '#ffffff',
+      },
+    });
+    if (fallbackEl) fallbackEl.classList.add('hidden');
+  } catch {
+    canvas.classList.add('hidden');
+    if (fallbackEl) {
+      fallbackEl.textContent = 'QR preview offline — share the 6-digit PIN or Join Link.';
+      fallbackEl.classList.remove('hidden');
+    }
+  }
+}
+
 function startCountdownLoop() {
   stopTimer();
   hostState.timerId = window.setInterval(() => {
@@ -157,18 +191,60 @@ function renderStage() {
   renderRoster();
 
   if (hostState.status === S.WAITING) {
+    const joinUrl = buildJoinUrl(hostState.pin);
+    const qrCanvas = el('canvas', {
+      className: 'host-qr-canvas',
+      width: '184',
+      height: '184',
+      role: 'img',
+      'aria-label': `QR code to join live game PIN ${hostState.pin}`,
+    });
+    const qrFallback = el('p', {className: 'text-muted hidden', style: 'font-size: 0.8rem;', text: ''});
+
+    const copyBtn = el('button', {
+      type: 'button',
+      className: 'btn btn-secondary btn-sm',
+      text: 'Copy Join Link',
+      onClick: async () => {
+        try {
+          await navigator.clipboard.writeText(joinUrl);
+          showToast('Join link copied! Share it with players.', 'success');
+        } catch {
+          showToast(`Share PIN ${hostState.pin} or link: ${joinUrl}`);
+        }
+      },
+    });
+
     stageEl.append(
-      el('div', {className: 'stack-md', style: 'text-align: center; padding-block: 1.5rem;'}, [
-        el('p', {className: 'text-on-dark-muted', text: 'Players open Join Game and enter this 6-digit PIN'}),
-        el('div', {className: 'pin-display', text: hostState.pin}),
-        el('p', {
-          className: 'text-on-dark-muted',
-          text: liveMode
-            ? 'Live Realtime lobby active. Click Start once players have joined.'
-            : 'Preview lobby — configure Supabase to generate live PINs and Realtime rooms.',
-        }),
+      el('div', {className: 'host-lobby-join-grid'}, [
+        el('div', {className: 'stack-md', style: 'align-items: center; text-align: center;'}, [
+          el('p', {className: 'text-on-dark-muted', text: 'Enter this 6-digit PIN at Join Game or scan the QR code'}),
+          el('div', {className: 'pin-display', text: hostState.pin}),
+          el('div', {className: 'cluster', style: 'justify-content: center;'}, [
+            copyBtn,
+            el('a', {
+              href: `./join.html?pin=${encodeURIComponent(hostState.pin)}`,
+              className: 'btn btn-ghost btn-sm',
+              text: 'Open Join Page',
+            }),
+          ]),
+          el('p', {
+            className: 'text-on-dark-muted',
+            text: liveMode
+              ? 'Live Realtime lobby active. Click Start once players have joined.'
+              : 'Preview lobby — live PINs and Realtime rooms are active when Supabase is connected.',
+          }),
+        ]),
+        el('div', {className: 'host-qr-card'}, [
+          qrCanvas,
+          qrFallback,
+          el('strong', {className: 'host-qr-caption', text: 'Scan QR to Join'}),
+          el('span', {className: 'host-qr-sub', text: `Auto-fills PIN ${hostState.pin}`}),
+        ]),
       ]),
     );
+
+    renderQrCanvas(qrCanvas, joinUrl, qrFallback);
     return;
   }
 

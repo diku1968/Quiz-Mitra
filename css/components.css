@@ -1329,5 +1329,55 @@ body.arena-body .avatar-upload-bar {
   color: var(--color-danger);
 }
 
+/* ── Host Lobby QR Code & PIN Layout ── */
+.host-lobby-join-grid {
+  display: grid;
+  gap: var(--space-6);
+  align-items: center;
+  justify-items: center;
+  padding-block: var(--space-4);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 720px) {
+  .host-lobby-join-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+.host-qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: var(--shadow-arena);
+  min-width: 216px;
+}
+
+.host-qr-canvas {
+  display: block;
+  width: 184px;
+  height: 184px;
+  border-radius: var(--radius-sm);
+}
+
+.host-qr-caption {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.host-qr-sub {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+
 
 
