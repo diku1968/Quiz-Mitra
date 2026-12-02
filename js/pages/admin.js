@@ -1,5 +1,5 @@
 import {callAdminModeration} from '../core/admin-service.js';
-import {getCurrentProfile, isAuthAvailable} from '../core/auth-service.js';
+import {getCurrentProfile, isAdminUser, isAuthAvailable} from '../core/auth-service.js';
 import {$, clear, el} from '../core/dom.js';
 import {mountAppShell, renderStateBox, showToast} from '../core/ui.js';
 import {MOCK_ADMIN_REPORTS, MOCK_ADMIN_STATS, MOCK_ADMIN_USERS, MOCK_CATEGORIES, MOCK_QUIZZES} from '../data/mock-data.js';
@@ -350,7 +350,7 @@ async function initAdmin() {
     window.location.href = './login.html';
     return;
   }
-  if (profile?.role !== 'admin') {
+  if (!isAdminUser(user, profile)) {
     if (infoNotice) infoNotice.classList.add('hidden');
     if (tabsEl) clear(tabsEl);
     if (panelEl) {

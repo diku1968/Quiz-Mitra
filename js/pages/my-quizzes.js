@@ -1,4 +1,4 @@
-import {getCurrentProfile, isAuthAvailable} from '../core/auth-service.js';
+import {getCurrentProfile, isAdminUser, isAuthAvailable} from '../core/auth-service.js';
 import {CONFIG} from '../core/config.js';
 import {$, clear, el} from '../core/dom.js';
 import {deleteQuiz, fetchOwnedQuizzes, setQuizStatus} from '../core/quiz-service.js';
@@ -184,7 +184,7 @@ async function loadQuizzes() {
 
   const {quizzes, totalCount, error} = await fetchOwnedQuizzes({
     userId: state.user.id,
-    scopeAll: state.scopeAll && state.profile?.role === 'admin',
+    scopeAll: state.scopeAll && isAdminUser(state.user, state.profile),
     filter: state.filter,
     page: state.page,
     pageSize: CONFIG.PAGE_SIZE,
@@ -260,7 +260,7 @@ async function initMyQuizzes() {
 
   state.user = user;
   state.profile = profile;
-  if (profile?.role === 'admin' && adminScopeBtn) {
+  if (isAdminUser(user, profile) && adminScopeBtn) {
     adminScopeBtn.classList.remove('hidden');
   }
   loadQuizzes();

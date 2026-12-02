@@ -2,8 +2,10 @@ export const CONFIG = Object.freeze({
   APP_NAME: 'Dhiren Pathak Present Quiz Mitra',
   BRAND_PRESENTER: 'Dhiren Pathak Present',
   BRAND_TITLE: 'Quiz Mitra',
-  BRAND_LOGO_URL: './assets/aistudio/dp_78a1ec3b.png',
+  BRAND_LOGO_URL: './src/assets/images/brand_logo_dp.png',
   TAGLINE: 'Play. Learn. Compete.',
+  DEFAULT_QUIZ_VISIBILITY: 'public',
+  SUPERADMIN_EMAILS: Object.freeze(['dhirenpathak1970@gmail.com']),
   LANGUAGES: [
     {code: 'en', label: 'English'},
     {code: 'hi', label: 'हिन्दी (Hindi)'},

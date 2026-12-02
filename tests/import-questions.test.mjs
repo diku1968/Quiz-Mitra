@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
+import {isAdminUser, isSuperAdminEmail} from '../js/core/auth-service.js';
+import {CONFIG} from '../js/core/config.js';
 import {
   buildSampleTemplateWorkbookBytes,
   IMPORT_ALLOWED_POINTS,
@@ -12,6 +14,7 @@ import {
   validateImportedRows,
   validateImportFileMeta,
 } from '../js/core/import-questions-parser.js';
+import {DEFAULT_SUPABASE_URL, getSupabaseConfig} from '../js/core/supabase-client.js';
 
 const ALL_HTML_PAGES = [
   'index.html',
@@ -233,7 +236,7 @@ test('Import 9-13: SQL RPC supports new & existing quiz append, enforces admin-o
   // Client service excludes invalid rows, verifies admin role, prevents double submit, and rolls back fallback on error
   const importService = fs.readFileSync('js/core/import-questions-service.js', 'utf8');
   assert.match(importService, /importInFlight/);
-  assert.match(importService, /profile\?\.role !== 'admin'/);
+  assert.match(importService, /!isAdminUser\(user, profile\)/);
   assert.match(importService, /admin_import_questions_rpc/);
   assert.match(importService, /filter\(\(r\) => r\.isValid\)/);
 });
@@ -263,4 +266,26 @@ test('GitHub Pages Subpath: vite base is relative, zero <base> tags, importmap p
       `${page} missing xlsx CDN importmap entry`,
     );
   }
+});
+
+test('GitHub Pages Deployment: Supabase URL fallback, relative logo with error fallback, superadmin email, and default public visibility', () => {
+  // 1. Public Supabase fallback URL is configured when env vars are absent
+  assert.equal(DEFAULT_SUPABASE_URL, 'https://osoimvmrzivjkmwplmuv.supabase.co');
+  assert.equal(getSupabaseConfig().url, 'https://osoimvmrzivjkmwplmuv.supabase.co');
+
+  // 2. Brand logo uses ./src/assets/images/... (works in raw GitHub Pages & Vite builds) and file exists
+  assert.equal(CONFIG.BRAND_LOGO_URL, './src/assets/images/brand_logo_dp.png');
+  assert.equal(fs.existsSync('src/assets/images/brand_logo_dp.png'), true);
+  const uiSrc = fs.readFileSync('js/core/ui.js', 'utf8');
+  assert.match(uiSrc, /img\.style\.display = 'none'/);
+
+  // 3. Superadmin email is authorized on frontend & default quiz visibility is public
+  assert.equal(isSuperAdminEmail('dhirenpathak1970@gmail.com'), true);
+  assert.equal(isSuperAdminEmail('DHIRENPATHAK1970@GMAIL.COM'), true);
+  assert.equal(isSuperAdminEmail('other@example.com'), false);
+  assert.equal(isAdminUser({email: 'dhirenpathak1970@gmail.com'}, {role: 'user'}), true);
+  assert.equal(isAdminUser({email: 'other@example.com'}, {role: 'user'}), false);
+  assert.equal(CONFIG.DEFAULT_QUIZ_VISIBILITY, 'public');
+  const createQuizHtml = fs.readFileSync('create-quiz.html', 'utf8');
+  assert.match(createQuizHtml, /<option value="public" selected>/);
 });

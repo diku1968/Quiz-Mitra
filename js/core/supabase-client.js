@@ -1,5 +1,11 @@
 import {createClient} from '@supabase/supabase-js';
 
+// Public browser credentials fallback for static GitHub Pages deployments (no build-time env injection).
+// Replace DEFAULT_SUPABASE_PUBLISHABLE_KEY with your Supabase public anon/publishable key only.
+// NEVER place a service_role or sb_secret_ key in frontend code.
+export const DEFAULT_SUPABASE_URL = 'https://osoimvmrzivjkmwplmuv.supabase.co';
+export const DEFAULT_SUPABASE_PUBLISHABLE_KEY = '<PASTE_YOUR_SUPABASE_ANON_KEY_HERE>';
+
 let cachedClient = null;
 
 function readEnvValue(key) {
@@ -16,6 +22,8 @@ function isPlaceholder(value) {
     upper.includes('YOUR_PROJECT_REF') ||
     upper.includes('YOUR_KEY_HERE') ||
     upper.includes('YOUR_SUPABASE') ||
+    upper.includes('ANON_KEY_HERE') ||
+    upper.includes('PASTE_YOUR_') ||
     upper.includes('PLACEHOLDER') ||
     upper.includes('MY_')
   );
@@ -36,8 +44,8 @@ function isLocalhostUrl(value) {
 }
 
 export function getSupabaseConfig() {
-  const url = readEnvValue('VITE_SUPABASE_URL');
-  const publishableKey = readEnvValue('VITE_SUPABASE_PUBLISHABLE_KEY');
+  const url = readEnvValue('VITE_SUPABASE_URL') || DEFAULT_SUPABASE_URL;
+  const publishableKey = readEnvValue('VITE_SUPABASE_PUBLISHABLE_KEY') || DEFAULT_SUPABASE_PUBLISHABLE_KEY;
   const envSiteUrl = readEnvValue('VITE_SITE_URL').replace(/\/$/, '');
   const browserBaseUrl =
     typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null'

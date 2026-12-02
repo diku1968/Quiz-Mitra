@@ -193,14 +193,18 @@ async function saveQuizViaRls(payload) {
     return {quiz: null, error: 'Please sign in before saving a quiz.'};
   }
 
-  const check = validateQuizInput(payload);
+  const normalizedPayload = {
+    ...payload,
+    visibility: payload?.visibility === 'private' ? 'private' : 'public',
+  };
+  const check = validateQuizInput(normalizedPayload);
   if (!check.valid) {
     return {quiz: null, error: check.errors[0] || 'Please fix quiz validation errors.'};
   }
 
-  const {publicQuestions, answerKeys} = partitionQuestionsAndAnswerKeys(payload.questions);
-  const targetStatus = payload.status === 'published' ? 'published' : 'draft';
-  let quizId = payload.quizId || '';
+  const {publicQuestions, answerKeys} = partitionQuestionsAndAnswerKeys(normalizedPayload.questions);
+  const targetStatus = normalizedPayload.status === 'published' ? 'published' : 'draft';
+  let quizId = normalizedPayload.quizId || '';
 
   if (quizId) {
     const {error: updateErr} = await client
@@ -211,7 +215,7 @@ async function saveQuizViaRls(payload) {
         category_id: payload.category_id || null,
         language: payload.language,
         cover_image_url: payload.cover_image_url || null,
-        visibility: payload.visibility,
+        visibility: normalizedPayload.visibility,
         status: targetStatus,
       })
       .eq('id', quizId);
@@ -234,7 +238,7 @@ async function saveQuizViaRls(payload) {
         category_id: payload.category_id || null,
         language: payload.language,
         cover_image_url: payload.cover_image_url || null,
-        visibility: payload.visibility,
+        visibility: normalizedPayload.visibility,
         status: targetStatus,
       })
       .select('id')
@@ -287,7 +291,7 @@ async function saveQuizViaRls(payload) {
       id: quizId,
       title: String(payload.title || '').trim(),
       status: targetStatus,
-      visibility: payload.visibility,
+      visibility: normalizedPayload.visibility,
       question_count: insertedQuestions.length,
     },
     error: null,
@@ -330,12 +334,16 @@ export async function saveQuiz(payload) {
   if (!isSupabaseConfigured()) {
     return {quiz: null, error: 'Supabase is not configured yet.'};
   }
-  const {data, error, unreachable} = await invokeEdgeFunction('create-quiz', payload);
+  const normalizedPayload = {
+    ...payload,
+    visibility: payload?.visibility === 'private' ? 'private' : 'public',
+  };
+  const {data, error, unreachable} = await invokeEdgeFunction('create-quiz', normalizedPayload);
   if (data?.quiz && !error) {
     return {quiz: data.quiz, error: null};
   }
   if (unreachable) {
-    return saveQuizViaRls(payload);
+    return saveQuizViaRls(normalizedPayload);
   }
   return {quiz: null, error};
 }

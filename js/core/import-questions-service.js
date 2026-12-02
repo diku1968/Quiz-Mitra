@@ -1,4 +1,4 @@
-import {getCurrentProfile} from './auth-service.js';
+import {getCurrentProfile, isAdminUser} from './auth-service.js';
 import {
   normalizeQuestionKey,
   sanitizeCellText,
@@ -311,7 +311,7 @@ export async function commitAdminQuestionImport({
     if (authErr || !user) {
       return {summary: null, error: authErr || 'Please sign in as an Administrator to import questions.'};
     }
-    if (profile?.role !== 'admin') {
+    if (!isAdminUser(user, profile)) {
       return {summary: null, error: 'Access Denied: Only Administrators can import questions.'};
     }
 

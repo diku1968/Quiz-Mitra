@@ -1,4 +1,4 @@
-import {getCurrentProfile, isAuthAvailable, subscribeAuthState} from './auth-service.js';
+import {getCurrentProfile, isAdminUser, isAuthAvailable, subscribeAuthState} from './auth-service.js';
 import {CONFIG, getLanguageLabel} from './config.js';
 import {clear, el, safeImageUrl} from './dom.js';
 import {loadLocalPlayerAvatar} from './image-utils.js';
@@ -21,6 +21,7 @@ export function createAvatarNode({src = '', name = 'P', size = 'sm'} = {}) {
       referrerPolicy: 'no-referrer',
     });
     img.addEventListener('error', () => {
+      img.style.display = 'none';
       img.remove();
       wrap.textContent = initials;
     });
@@ -39,11 +40,27 @@ const TILE_SHAPES = [
 ];
 
 function createBrandLogo(sizeClass = '') {
-  return el('img', {
-    src: CONFIG.BRAND_LOGO_URL,
-    alt: `${CONFIG.APP_NAME} logo`,
-    className: `brand-mark brand-logo-photo ${sizeClass}`.trim(),
+  const safeSrc = safeImageUrl(CONFIG.BRAND_LOGO_URL);
+  const wrap = el('span', {
+    className: `avatar-circle brand-mark brand-logo-photo ${sizeClass}`.trim(),
+    'aria-hidden': 'true',
   });
+  if (safeSrc) {
+    const img = el('img', {
+      src: safeSrc,
+      alt: `${CONFIG.APP_NAME} logo`,
+      referrerPolicy: 'no-referrer',
+    });
+    img.addEventListener('error', () => {
+      img.style.display = 'none';
+      img.remove();
+      wrap.textContent = 'DP';
+    });
+    wrap.appendChild(img);
+  } else {
+    wrap.textContent = 'DP';
+  }
+  return wrap;
 }
 
 export function mountAppShell({activePage = '', arenaMode = false} = {}) {
@@ -166,7 +183,7 @@ export function mountAppShell({activePage = '', arenaMode = false} = {}) {
       }
       for (const {link, meta} of drawerNodeMap.values()) {
         if (meta.adminOnly) {
-          link.classList.toggle('hidden', profile?.role !== 'admin');
+          link.classList.toggle('hidden', !isAdminUser(user, profile));
         }
         if (meta.guestOnly) {
           link.classList.toggle('hidden', Boolean(user));

@@ -1,4 +1,15 @@
+import {CONFIG} from './config.js';
 import {formatSupabaseError, getSupabaseClient, getSupabaseConfig, isSupabaseConfigured} from './supabase-client.js';
+
+export function isSuperAdminEmail(email) {
+  const normalized = String(email || '').trim().toLowerCase();
+  if (!normalized) return false;
+  return (CONFIG.SUPERADMIN_EMAILS || []).some((allowed) => String(allowed).trim().toLowerCase() === normalized);
+}
+
+export function isAdminUser(user, profile) {
+  return profile?.role === 'admin' || isSuperAdminEmail(user?.email);
+}
 
 export function isAuthAvailable() {
   return isSupabaseConfigured();
@@ -85,11 +96,43 @@ export async function getCurrentProfile() {
     .eq('id', user.id)
     .maybeSingle();
 
+  const isSuper = isSuperAdminEmail(user?.email);
   if (profileErr) {
+    if (isSuper) {
+      return {
+        user,
+        profile: {
+          id: user.id,
+          display_name: user.user_metadata?.display_name || user.email?.split('@')[0] || 'Admin',
+          avatar_url: '',
+          preferred_language: user.user_metadata?.preferred_language || 'en',
+          role: 'admin',
+          is_active: true,
+          isSuperAdmin: true,
+        },
+        error: null,
+      };
+    }
     return {user, profile: null, error: formatSupabaseError(profileErr, 'Could not load your profile.')};
   }
 
-  return {user, profile: profile || null, error: null};
+  const normalizedProfile = profile
+    ? isSuper
+      ? {...profile, role: 'admin', isSuperAdmin: true}
+      : profile
+    : isSuper
+      ? {
+          id: user.id,
+          display_name: user.user_metadata?.display_name || user.email?.split('@')[0] || 'Admin',
+          avatar_url: '',
+          preferred_language: user.user_metadata?.preferred_language || 'en',
+          role: 'admin',
+          is_active: true,
+          isSuperAdmin: true,
+        }
+      : null;
+
+  return {user, profile: normalizedProfile, error: null};
 }
 
 export async function signUp({email, password, displayName, preferredLanguage = 'en'}) {
