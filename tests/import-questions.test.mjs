@@ -341,6 +341,8 @@ test('Kahoot Style & Social Engagement: 4-color option tiles, floating banner, r
   const socialSrc = fs.readFileSync('js/core/social-service.js', 'utf8');
   assert.match(socialSrc, /\.from\('quiz_likes'\)/);
   assert.match(socialSrc, /\.from\('quizzes'\)/);
+  assert.match(socialSrc, /qm_guest_id/);
+  assert.match(socialSrc, /user\?\.id \|\| guestId/);
   assert.match(socialSrc, /incrementQuizPlayCount/);
   assert.match(socialSrc, /incrementQuizParticipantCount/);
   assert.match(socialSrc, /toggleQuizLike/);

@@ -1,34 +1,29 @@
 import {getSupabaseClient, isSupabaseConfigured} from './supabase-client.js';
 
-const VISITOR_KEY_STORAGE = 'quizmitra_visitor_key';
+const GUEST_ID_STORAGE = 'qm_guest_id';
 const LOCAL_LIKES_STORAGE = 'quizmitra_liked_quizzes';
 
-export function getVisitorKey() {
+export function getGuestId() {
+  let guestId = '';
   try {
-    const existing = localStorage.getItem(VISITOR_KEY_STORAGE);
-    if (existing && existing.length >= 8) return existing;
+    guestId = localStorage.getItem(GUEST_ID_STORAGE) || '';
   } catch {
-    // Ignore storage errors.
+    guestId = '';
   }
 
-  let generated = '';
-  try {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      generated = `v_${crypto.randomUUID().replace(/-/g, '')}`;
+  if (!guestId) {
+    guestId = `guest_${Math.random().toString(36).substring(2, 9)}`;
+    try {
+      localStorage.setItem(GUEST_ID_STORAGE, guestId);
+    } catch {
+      // Ignore storage errors.
     }
-  } catch {
-    // Fallback below.
   }
-  if (!generated) {
-    generated = `v_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
-  }
+  return guestId;
+}
 
-  try {
-    localStorage.setItem(VISITOR_KEY_STORAGE, generated);
-  } catch {
-    // Ignore storage errors.
-  }
-  return generated;
+export function getVisitorKey() {
+  return getGuestId();
 }
 
 export function loadLocalLikedQuizIds() {
@@ -49,10 +44,10 @@ function saveLocalLikedQuizIds(set) {
   }
 }
 
-async function getCurrentAuthUserId(client) {
+async function getCurrentAuthUser(client) {
   try {
     const {data} = await client.auth.getUser();
-    return data?.user?.id || null;
+    return data?.user || null;
   } catch {
     return null;
   }
@@ -67,8 +62,14 @@ function isMissingColumnErr(error, col) {
   );
 }
 
+function isInvalidUuidErr(error) {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '').toLowerCase();
+  return code === '22P02' || msg.includes('invalid input syntax for type uuid');
+}
+
 /**
- * Fetches which quiz IDs the current user (or guest visitor) has liked from public.quiz_likes.
+ * Fetches which quiz IDs the current user (or guest browser) has liked from public.quiz_likes.
  * Falls back smoothly to localStorage if quiz_likes has not been migrated yet.
  */
 export async function fetchUserLikedQuizIds(quizIds = []) {
@@ -80,17 +81,27 @@ export async function fetchUserLikedQuizIds(quizIds = []) {
   const client = getSupabaseClient();
   if (!client) return localSet;
 
-  const userId = await getCurrentAuthUserId(client);
-  const visitorKey = getVisitorKey();
+  const user = await getCurrentAuthUser(client);
+  const guestId = getGuestId();
+  const effectiveUserId = user?.id || guestId;
 
-  let query = client.from('quiz_likes').select('quiz_id').in('quiz_id', quizIds);
-  if (userId) {
-    query = query.eq('user_id', userId);
-  } else {
-    query = query.is('user_id', null).eq('visitor_key', visitorKey);
+  let {data, error} = await client
+    .from('quiz_likes')
+    .select('quiz_id')
+    .in('quiz_id', quizIds)
+    .eq('user_id', effectiveUserId);
+
+  if (error && !user?.id && isInvalidUuidErr(error)) {
+    const fallback = await client
+      .from('quiz_likes')
+      .select('quiz_id')
+      .in('quiz_id', quizIds)
+      .is('user_id', null)
+      .eq('visitor_key', guestId);
+    data = fallback.data;
+    error = fallback.error;
   }
 
-  const {data, error} = await query;
   if (error || !Array.isArray(data)) {
     return localSet;
   }
@@ -133,15 +144,26 @@ export async function toggleQuizLike({quizId, currentlyLiked = false, currentLik
     return {liked: nextLiked, likesCount: fallbackCount, error: null};
   }
 
-  const userId = await getCurrentAuthUserId(client);
-  const visitorKey = getVisitorKey();
+  const user = await getCurrentAuthUser(client);
+  const guestId = getGuestId();
+  const effectiveUserId = user?.id || guestId;
 
   if (nextLiked) {
-    const insertPayload = userId
-      ? {quiz_id: quizId, user_id: userId, visitor_key: ''}
-      : {quiz_id: quizId, user_id: null, visitor_key: visitorKey};
+    let {error: insErr} = await client.from('quiz_likes').insert({
+      quiz_id: quizId,
+      user_id: effectiveUserId,
+    });
 
-    const {error: insErr} = await client.from('quiz_likes').insert(insertPayload);
+    // Backward-compatible fallback if database quiz_likes.user_id column is strictly uuid + visitor_key
+    if (insErr && !user?.id && isInvalidUuidErr(insErr)) {
+      const retry = await client.from('quiz_likes').insert({
+        quiz_id: quizId,
+        user_id: null,
+        visitor_key: guestId,
+      });
+      insErr = retry.error;
+    }
+
     // Ignore 23505 duplicate like (already liked) and missing-table errors gracefully
     if (insErr && String(insErr.code || '') !== '23505') {
       const msg = String(insErr.message || '').toLowerCase();
@@ -159,13 +181,22 @@ export async function toggleQuizLike({quizId, currentlyLiked = false, currentLik
       return {liked: currentlyLiked, likesCount: Number(currentLikesCount || 0), error: insErr.message};
     }
   } else {
-    let delQuery = client.from('quiz_likes').delete().eq('quiz_id', quizId);
-    if (userId) {
-      delQuery = delQuery.eq('user_id', userId);
-    } else {
-      delQuery = delQuery.is('user_id', null).eq('visitor_key', visitorKey);
+    let {error: delErr} = await client
+      .from('quiz_likes')
+      .delete()
+      .eq('quiz_id', quizId)
+      .eq('user_id', effectiveUserId);
+
+    if (delErr && !user?.id && isInvalidUuidErr(delErr)) {
+      const retry = await client
+        .from('quiz_likes')
+        .delete()
+        .eq('quiz_id', quizId)
+        .is('user_id', null)
+        .eq('visitor_key', guestId);
+      delErr = retry.error;
     }
-    const {error: delErr} = await delQuery;
+
     if (delErr) {
       const msg = String(delErr.message || '').toLowerCase();
       const missingTable =

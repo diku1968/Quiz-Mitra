@@ -39,23 +39,14 @@ create trigger trg_quizzes_sync_play_counts
 before update on public.quizzes
 for each row execute function public.sync_quiz_play_counts();
 
--- 2. Create public.quiz_likes table (supports both signed-in users and guest browsers via visitor_key)
+-- 2. Create public.quiz_likes table (supports both signed-in auth UIDs and persistent guest_* IDs in user_id)
 create table if not exists public.quiz_likes (
   id uuid primary key default gen_random_uuid(),
   quiz_id uuid not null references public.quizzes (id) on delete cascade,
-  user_id uuid references public.profiles (id) on delete cascade,
-  visitor_key text not null default '',
+  user_id text not null check (char_length(trim(user_id)) >= 4),
   created_at timestamptz not null default now(),
-  constraint chk_quiz_likes_actor check (user_id is not null or char_length(trim(visitor_key)) >= 6)
+  unique (quiz_id, user_id)
 );
-
-create unique index if not exists idx_quiz_likes_quiz_user
-  on public.quiz_likes (quiz_id, user_id)
-  where user_id is not null;
-
-create unique index if not exists idx_quiz_likes_quiz_visitor
-  on public.quiz_likes (quiz_id, visitor_key)
-  where user_id is null and visitor_key <> '';
 
 create index if not exists idx_quiz_likes_quiz on public.quiz_likes (quiz_id);
 
@@ -99,7 +90,10 @@ create policy "quiz_likes_insert_public"
   on public.quiz_likes for insert
   to anon, authenticated
   with check (
-    (user_id is null or user_id = auth.uid())
+    (
+      (auth.uid() is not null and user_id = auth.uid()::text)
+      or (user_id like 'guest_%' and char_length(user_id) >= 8)
+    )
     and exists (
       select 1 from public.quizzes q
       where q.id = quiz_likes.quiz_id
@@ -116,8 +110,8 @@ create policy "quiz_likes_delete_own"
   on public.quiz_likes for delete
   to anon, authenticated
   using (
-    (auth.uid() is not null and user_id = auth.uid())
-    or (user_id is null and char_length(trim(visitor_key)) >= 6)
+    (auth.uid() is not null and user_id = auth.uid()::text)
+    or (user_id like 'guest_%' and char_length(user_id) >= 8)
     or public.is_admin()
   );
 
