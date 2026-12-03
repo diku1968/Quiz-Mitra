@@ -1,5 +1,6 @@
 import {$, clear} from '../core/dom.js';
 import {fetchPublicCatalog} from '../core/selfplay-service.js';
+import {fetchUserLikedQuizIds} from '../core/social-service.js';
 import {isSupabaseConfigured} from '../core/supabase-client.js';
 import {mountAppShell, renderQuizCard, showToast} from '../core/ui.js';
 import {ASSETS, MOCK_QUIZZES} from '../data/mock-data.js';
@@ -55,16 +56,18 @@ async function loadFeatured() {
     previewNote?.classList.add('hidden');
     const {quizzes} = await fetchPublicCatalog({page: 1, pageSize: 3});
     if (quizzes.length > 0) {
+      const likedIds = await fetchUserLikedQuizIds(quizzes.map((q) => q.id));
       for (const quiz of quizzes) {
-        featuredGrid.appendChild(renderQuizCard(quiz));
+        featuredGrid.appendChild(renderQuizCard(quiz, {liked: likedIds.has(String(quiz.id))}));
       }
       return;
     }
   }
 
   const publicQuizzes = MOCK_QUIZZES.filter((q) => q.visibility === 'public' && q.status === 'published').slice(0, 3);
+  const likedIds = await fetchUserLikedQuizIds(publicQuizzes.map((q) => q.id));
   for (const quiz of publicQuizzes) {
-    featuredGrid.appendChild(renderQuizCard(quiz));
+    featuredGrid.appendChild(renderQuizCard(quiz, {liked: likedIds.has(String(quiz.id))}));
   }
 }
 

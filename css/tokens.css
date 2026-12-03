@@ -28,15 +28,19 @@
   --color-danger-hover: #b91c1c;
   --color-danger-soft: #fef2f2;
 
-  /* Dual-coded Accessible Answer Tiles (WCAG AA >= 4.5:1 with #ffffff) */
-  --tile-a: #dc2626;
-  --tile-a-hover: #b91c1c;
-  --tile-b: #2563eb;
-  --tile-b-hover: #1d4ed8;
-  --tile-c: #b45309;
-  --tile-c-hover: #92400e;
-  --tile-d: #047857;
-  --tile-d-hover: #065f46;
+  /* Kahoot 4-Quadrant Dual-Coded Answer Tiles (Color + Geometric Shape) */
+  --tile-a: #e21b3c;
+  --tile-a-hover: #c81533;
+  --tile-a-shadow: #9b1027;
+  --tile-b: #1368ce;
+  --tile-b-hover: #0e56ad;
+  --tile-b-shadow: #0a3f80;
+  --tile-c: #d89e00;
+  --tile-c-hover: #be8b00;
+  --tile-c-shadow: #8f6800;
+  --tile-d: #26890c;
+  --tile-d-hover: #1e7009;
+  --tile-d-shadow: #155206;
 
   /* Typography Colors */
   --text-primary: #0f172a;

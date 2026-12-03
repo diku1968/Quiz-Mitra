@@ -1,5 +1,5 @@
 import {CONFIG} from '../core/config.js';
-import {$, clear, el, getQueryParam} from '../core/dom.js';
+import {$, clear, el, getQueryParam, safeImageUrl} from '../core/dom.js';
 import {
   clearPlayerSession,
   computeRemainingSeconds,
@@ -14,7 +14,16 @@ import {
 } from '../core/game-service.js';
 import {loadLocalPlayerAvatar} from '../core/image-utils.js';
 import {isSupabaseConfigured} from '../core/supabase-client.js';
-import {createAnswerTile, createAvatarNode, mountAppShell, renderLeaderboard, renderPodium, renderStateBox, showToast} from '../core/ui.js';
+import {
+  createAnswerTile,
+  createAvatarNode,
+  mountAppShell,
+  renderKahootQuestionBanner,
+  renderLeaderboard,
+  renderPodium,
+  renderStateBox,
+  showToast,
+} from '../core/ui.js';
 import {MOCK_LOBBY_PLAYERS, MOCK_QUIZZES} from '../data/mock-data.js';
 
 mountAppShell({activePage: 'game-screen', arenaMode: true});
@@ -217,19 +226,30 @@ function render() {
   const isRevealed = playerState.status === S.ANSWER_REVEAL;
   const correctId = liveMode ? playerState.revealedCorrectId : q.previewCorrectId;
   const explanation = liveMode ? playerState.revealedExplanation : q.previewExplanation;
+  const safeQImg = safeImageUrl(q.image_url || q.imageUrl || '');
 
   stage.append(
     el('div', {className: 'arena-card stack-lg'}, [
       el('div', {className: 'between'}, [
-        el('span', {className: 'font-mono', text: `Q${playerState.questionIndex + 1} · ${playerState.status}`}),
+        el('span', {className: 'font-mono text-on-dark-muted', text: `Q${playerState.questionIndex + 1} · ${playerState.status}`}),
         el('div', {className: 'cluster'}, [
-          el('span', {id: 'player-score-readout', className: 'font-mono', text: `Score: ${playerState.score.toLocaleString()}`}),
+          el('span', {id: 'player-score-readout', className: 'font-mono', style: 'font-weight: 700; color: #fde68a;', text: `Score: ${playerState.score.toLocaleString()}`}),
           playerState.status === S.ANSWER_SUBMISSION && liveMode
-            ? el('span', {id: 'player-timer-readout', className: 'font-mono', text: `${playerState.remainingSeconds}s`})
+            ? el('span', {id: 'player-timer-readout', className: 'font-mono', style: 'font-weight: 700;', text: `${playerState.remainingSeconds}s`})
             : null,
         ]),
       ]),
-      el('h2', {className: 'question-stage-text', text: q.question_text || q.text}),
+      renderKahootQuestionBanner(q.question_text || q.text),
+      safeQImg
+        ? el('div', {className: 'kahoot-media-box', style: 'margin-inline: auto;'}, [
+            el('img', {
+              src: safeQImg,
+              alt: `Question ${playerState.questionIndex + 1} visual`,
+              className: 'kahoot-media-img',
+              referrerPolicy: 'no-referrer',
+            }),
+          ])
+        : null,
       el(
         'div',
         {className: 'answer-grid'},

@@ -1,6 +1,6 @@
 import {getCurrentProfile, isAuthAvailable} from '../core/auth-service.js';
 import {CONFIG} from '../core/config.js';
-import {$, clear, el, getQueryParam} from '../core/dom.js';
+import {$, clear, el, getQueryParam, safeImageUrl} from '../core/dom.js';
 import {
   computeRemainingSeconds,
   createLiveGame,
@@ -15,7 +15,17 @@ import {
 } from '../core/game-service.js';
 import {fetchOwnedQuizzes} from '../core/quiz-service.js';
 import {fetchPublicCatalog} from '../core/selfplay-service.js';
-import {createAnswerTile, createAvatarNode, mountAppShell, renderLeaderboard, renderPodium, renderStateBox, showToast} from '../core/ui.js';
+import {
+  createAnswerTile,
+  createAvatarNode,
+  mountAppShell,
+  renderKahootQuestionBanner,
+  renderKahootResponseBars,
+  renderLeaderboard,
+  renderPodium,
+  renderStateBox,
+  showToast,
+} from '../core/ui.js';
 import {findQuizById, MOCK_LOBBY_PLAYERS} from '../data/mock-data.js';
 
 mountAppShell({activePage: 'host', arenaMode: true});
@@ -125,7 +135,7 @@ function startCountdownLoop() {
     const readout = $('#host-timer-readout');
     const fill = $('#host-timer-fill');
     if (readout) {
-      readout.textContent = `${hostState.remainingSeconds}s`;
+      readout.textContent = String(hostState.remainingSeconds);
       readout.classList.toggle('is-low', hostState.remainingSeconds <= 5);
     }
     if (fill) {
@@ -326,22 +336,60 @@ function renderStage() {
   const correctId = liveMode ? hostState.revealedCorrectId : q.previewCorrectId;
   const explanation = liveMode ? hostState.revealedExplanation : q.previewExplanation;
   const ratio = Math.max(0, hostState.remainingSeconds / totalSec);
+  const safeQImg = safeImageUrl(q.image_url || q.imageUrl || '');
+  const totalVotes = hostState.distribution
+    ? Object.values(hostState.distribution).reduce((sum, n) => sum + Number(n || 0), 0)
+    : 0;
+
+  const timerCircle = el('div', {
+    id: 'host-timer-readout',
+    className: `kahoot-timer-circle${hostState.status === S.PAUSED ? ' is-paused' : hostState.remainingSeconds <= 5 ? ' is-low' : ''}`,
+    text: hostState.status === S.PAUSED ? 'PAUSED' : `${hostState.remainingSeconds}`,
+  });
+
+  const centerMedia = safeQImg
+    ? el('div', {className: 'kahoot-media-box'}, [
+        el('img', {
+          src: safeQImg,
+          alt: `Question ${hostState.questionIndex + 1} visual`,
+          className: 'kahoot-media-img',
+          referrerPolicy: 'no-referrer',
+        }),
+      ])
+    : el('div', {className: 'kahoot-media-box'}, [
+        el('div', {className: 'kahoot-media-placeholder'}, [
+          el('span', {className: 'kahoot-points-pill', text: `${Number(q.points || 1000).toLocaleString()} PTS`}),
+          el('span', {
+            className: 'text-on-dark-muted',
+            style: 'font-size: 0.85rem;',
+            text: isRevealed
+              ? 'Answer revealed — review votes below'
+              : `Question ${hostState.questionIndex + 1} of ${hostState.questionCount || '?'}`,
+          }),
+        ]),
+      ]);
+
+  const sideStat = el('div', {className: 'kahoot-side-stat'}, [
+    el('span', {
+      className: 'kahoot-side-stat-num',
+      text: isRevealed ? String(totalVotes) : String(hostState.players.length),
+    }),
+    el('span', {
+      className: 'kahoot-side-stat-label text-on-dark-muted',
+      text: isRevealed ? 'Answers' : 'Players',
+    }),
+  ]);
 
   stageEl.append(
     el('div', {className: 'stack-lg'}, [
       el('div', {className: 'between'}, [
         el('span', {
-          className: 'font-mono',
+          className: 'font-mono text-on-dark-muted',
           text: `Question ${hostState.questionIndex + 1} of ${hostState.questionCount || '?'} · ${q.points} pts`,
         }),
-        el('div', {className: 'timer-box'}, [
-          el('span', {
-            id: 'host-timer-readout',
-            className: `timer-readout ${hostState.remainingSeconds <= 5 ? 'is-low' : ''}`,
-            text: hostState.status === S.PAUSED ? 'PAUSED' : `${hostState.remainingSeconds}s`,
-          }),
-        ]),
+        el('span', {className: 'font-mono text-on-dark-muted', text: `PIN ${hostState.pin}`}),
       ]),
+      renderKahootQuestionBanner(q.question_text || q.text),
       el('div', {className: 'timer-track'}, [
         el('div', {
           id: 'host-timer-fill',
@@ -349,19 +397,25 @@ function renderStage() {
           style: `transform: scaleX(${ratio});`,
         }),
       ]),
-      el('h2', {className: 'question-stage-text', text: q.question_text || q.text}),
+      el('div', {className: 'kahoot-center-stage'}, [timerCircle, centerMedia, sideStat]),
+      isRevealed
+        ? renderKahootResponseBars({
+            options: q.options || [],
+            distribution: hostState.distribution,
+            correctId,
+          })
+        : null,
       el(
         'div',
         {className: 'answer-grid'},
-        (q.options || []).map((opt, idx) => {
-          const votes = isRevealed && hostState.distribution ? ` (${hostState.distribution[opt.id] || 0})` : '';
-          return createAnswerTile({
+        (q.options || []).map((opt, idx) =>
+          createAnswerTile({
             index: idx,
-            text: `${opt.text}${votes}`,
+            text: opt.text,
             disabled: true,
             state: isRevealed ? (opt.id === correctId ? 'correct' : 'dimmed') : 'idle',
-          });
-        }),
+          }),
+        ),
       ),
       isRevealed && explanation
         ? el('div', {className: 'explanation-box'}, [

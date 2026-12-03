@@ -14,8 +14,16 @@ import {
   submitContentReport,
   verifySelfPlayAnswer,
 } from '../core/selfplay-service.js';
+import {fetchUserLikedQuizIds, incrementQuizPlayCount, toggleQuizLike} from '../core/social-service.js';
 import {isSupabaseConfigured} from '../core/supabase-client.js';
-import {createAnswerTile, createAvatarNode, mountAppShell, renderStateBox, showToast} from '../core/ui.js';
+import {
+  createAnswerTile,
+  createAvatarNode,
+  mountAppShell,
+  renderKahootQuestionBanner,
+  renderStateBox,
+  showToast,
+} from '../core/ui.js';
 import {findQuizById} from '../data/mock-data.js';
 
 mountAppShell({activePage: 'play'});
@@ -42,6 +50,9 @@ const state = {
   playerName: 'Player',
   playerAvatarUrl: loadLocalPlayerAvatar(),
   uploadingAvatar: false,
+  liked: false,
+  likeBusy: false,
+  playCounted: false,
 };
 
 function stopTimer() {
@@ -248,7 +259,10 @@ function startQuestion(idx) {
     }
     const readout = $('#play-timer-readout');
     const fill = $('#play-timer-fill');
-    if (readout) readout.textContent = `${state.remaining}s`;
+    if (readout) {
+      readout.textContent = `${state.remaining}`;
+      readout.classList.toggle('is-low', state.remaining <= 5);
+    }
     if (fill) {
       fill.style.transform = `scaleX(${Math.max(0, state.remaining / state.questions[state.index].timerSeconds)})`;
       fill.classList.toggle('is-low', state.remaining <= 5);
@@ -365,6 +379,49 @@ function render() {
   }
 
   if (state.phase === 'instructions') {
+    const playsVal = Number(state.quiz.playsCount ?? state.quiz.playCount ?? 0);
+    const participantsVal = Number(state.quiz.participantsCount ?? 0);
+    const likesVal = Number(state.quiz.likesCount ?? 0);
+
+    const likeBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: `quiz-like-btn${state.liked ? ' is-liked' : ''}`,
+        disabled: state.likeBusy,
+        'aria-pressed': String(state.liked),
+        onClick: async () => {
+          if (state.likeBusy) return;
+          state.likeBusy = true;
+          const prevLiked = state.liked;
+          const prevCount = Number(state.quiz.likesCount ?? 0);
+          state.liked = !prevLiked;
+          state.quiz.likesCount = Math.max(0, prevCount + (state.liked ? 1 : -1));
+          render();
+
+          const res = await toggleQuizLike({
+            quizId: state.quiz.id,
+            currentlyLiked: prevLiked,
+            currentLikesCount: prevCount,
+          });
+          state.likeBusy = false;
+          if (res?.error) {
+            state.liked = prevLiked;
+            state.quiz.likesCount = prevCount;
+            showToast(res.error, 'error');
+          } else if (res) {
+            state.liked = Boolean(res.liked);
+            state.quiz.likesCount = Number(res.likesCount ?? state.quiz.likesCount);
+          }
+          render();
+        },
+      },
+      [
+        el('span', {'aria-hidden': 'true', text: state.liked ? '♥' : '♡'}),
+        el('span', {text: `${likesVal.toLocaleString()} likes`}),
+      ],
+    );
+
     stage.append(
       el('div', {className: 'card stack-lg'}, [
         el('div', {className: 'meta-line'}, [
@@ -376,6 +433,17 @@ function render() {
         ]),
         el('h1', {text: state.quiz.title}),
         el('p', {className: 'text-secondary', text: state.quiz.description}),
+        el('div', {className: 'quiz-creator-row'}, [
+          createAvatarNode({src: state.quiz.authorAvatar || '', name: state.quiz.author || 'Creator', size: 'sm'}),
+          el('span', {text: `Created by ${state.quiz.author || 'Creator'}`}),
+        ]),
+        el('div', {className: 'quiz-social-row'}, [
+          el('div', {className: 'quiz-social-metrics'}, [
+            el('span', {className: 'quiz-social-stat', text: `▶ ${playsVal.toLocaleString()} plays`}),
+            el('span', {className: 'quiz-social-stat', text: `👥 ${participantsVal.toLocaleString()} participants`}),
+          ]),
+          likeBtn,
+        ]),
         renderClientPhotoBar(),
         el('p', {
           className: 'text-muted',
@@ -387,9 +455,18 @@ function render() {
             type: 'button',
             className: 'btn btn-primary btn-lg',
             text: 'Start Self Play',
-            onClick: () => startQuestion(0),
+            onClick: () => {
+              if (!state.playCounted && state.quiz?.id) {
+                state.playCounted = true;
+                state.quiz.playsCount = Number(state.quiz.playsCount ?? state.quiz.playCount ?? 0) + 1;
+                state.quiz.playCount = state.quiz.playsCount;
+                incrementQuizPlayCount(state.quiz.id);
+              }
+              startQuestion(0);
+            },
           }),
-          el('a', {href: './discover.html', className: 'btn btn-secondary btn-lg', text: 'Back to Discover'}),
+          el('a', {href: `./host.html?quiz=${encodeURIComponent(state.quiz.id)}`, className: 'btn btn-secondary btn-lg', text: 'Host Live'}),
+          el('a', {href: './discover.html', className: 'btn btn-ghost btn-lg', text: 'Back to Discover'}),
         ]),
         renderReportForm(),
       ]),
@@ -403,6 +480,37 @@ function render() {
   const ratio = Math.max(0, state.remaining / q.timerSeconds);
   const safeQImg = safeImageUrl(q.imageUrl);
 
+  const timerCircle = el('div', {
+    id: 'play-timer-readout',
+    className: `kahoot-timer-circle${state.remaining <= 5 ? ' is-low' : ''}`,
+    text: `${state.remaining}`,
+  });
+
+  const centerMedia = safeQImg
+    ? el('div', {className: 'kahoot-media-box'}, [
+        el('img', {
+          src: safeQImg,
+          alt: `Illustration for question ${state.index + 1}`,
+          className: 'kahoot-media-img',
+          referrerPolicy: 'no-referrer',
+        }),
+      ])
+    : el('div', {className: 'kahoot-media-box'}, [
+        el('div', {className: 'kahoot-media-placeholder'}, [
+          el('span', {className: 'kahoot-points-pill', text: `${Number(q.points || 1000).toLocaleString()} PTS`}),
+          el('span', {
+            className: 'text-secondary',
+            style: 'font-size: 0.85rem;',
+            text: `Question ${state.index + 1} of ${state.questions.length}`,
+          }),
+        ]),
+      ]);
+
+  const sideScore = el('div', {className: 'kahoot-side-stat'}, [
+    el('span', {className: 'kahoot-side-stat-num', text: state.score.toLocaleString()}),
+    el('span', {className: 'kahoot-side-stat-label text-secondary', text: 'Score'}),
+  ]);
+
   stage.append(
     el('div', {className: 'card stack-lg'}, [
       el('div', {className: 'between'}, [
@@ -410,11 +518,9 @@ function render() {
           createAvatarNode({src: state.playerAvatarUrl, name: state.playerName, size: 'xs'}),
           el('span', {className: 'font-mono text-secondary', text: `Question ${state.index + 1} / ${state.questions.length}`}),
         ]),
-        el('div', {className: 'cluster'}, [
-          el('span', {className: 'font-mono', style: 'font-weight: 700;', text: `Score: ${state.score.toLocaleString()}`}),
-          el('span', {id: 'play-timer-readout', className: 'font-mono', style: 'font-weight: 700;', text: `${state.remaining}s`}),
-        ]),
+        el('span', {className: 'font-mono text-secondary', style: 'font-weight: 700;', text: `${q.points} pts`}),
       ]),
+      renderKahootQuestionBanner(q.text),
       el('div', {className: 'timer-track'}, [
         el('div', {
           id: 'play-timer-fill',
@@ -422,15 +528,7 @@ function render() {
           style: `transform: scaleX(${ratio});`,
         }),
       ]),
-      safeQImg
-        ? el('img', {
-            src: safeQImg,
-            alt: `Illustration for question ${state.index + 1}`,
-            referrerPolicy: 'no-referrer',
-            style: 'max-height: 240px; width: 100%; object-fit: contain; border-radius: 10px; background: var(--bg-subtle);',
-          })
-        : null,
-      el('h2', {className: 'question-stage-text', text: q.text}),
+      el('div', {className: 'kahoot-center-stage'}, [timerCircle, centerMedia, sideScore]),
       el(
         'div',
         {className: 'answer-grid'},
@@ -522,14 +620,18 @@ async function initPlay() {
     }
     state.quiz = quiz;
     state.questions = quiz.questions;
+    const likedSet = await fetchUserLikedQuizIds([quiz.id]);
+    state.liked = likedSet.has(String(quiz.id));
     state.phase = 'instructions';
     render();
     return;
   }
 
   const mock = findQuizById(requestedQuizId);
-  state.quiz = mock;
+  state.quiz = {...mock};
   state.questions = mock.questions.length > 0 ? mock.questions : findQuizById('qz-solar-101').questions;
+  const likedSet = await fetchUserLikedQuizIds([state.quiz.id]);
+  state.liked = likedSet.has(String(state.quiz.id));
   state.phase = 'instructions';
   render();
 }

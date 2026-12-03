@@ -21,56 +21,81 @@ async function invokeFn(name, body) {
   return {data, error: null};
 }
 
+function isMissingColumnError(error) {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '').toLowerCase();
+  return code === '42703' || code === 'PGRST204' || msg.includes('schema cache') || msg.includes('does not exist');
+}
+
 export async function fetchPublicCatalog({search = '', categoryId = 'all', language = 'all', page = 1, pageSize = 6}) {
   const client = getSupabaseClient();
   if (!client) return {quizzes: [], totalCount: 0, error: null};
 
   const from = Math.max(0, (page - 1) * pageSize);
   const to = from + pageSize - 1;
-
-  let query = client
-    .from('quizzes')
-    .select(
-      'id, title, description, language, cover_image_url, visibility, status, question_count, play_count, updated_at, category_id, categories(name), profiles(display_name)',
-      {count: 'exact'},
-    )
-    .eq('status', 'published')
-    .eq('visibility', 'public')
-    .order('play_count', {ascending: false})
-    .order('created_at', {ascending: false})
-    .range(from, to);
-
-  if (categoryId && categoryId !== 'all') {
-    query = query.eq('category_id', categoryId);
-  }
-  if (language && language !== 'all') {
-    query = query.eq('language', language);
-  }
   const cleanSearch = search.trim().replace(/[%_,()]/g, ' ');
-  if (cleanSearch) {
-    query = query.or(`title.ilike.%${cleanSearch}%,description.ilike.%${cleanSearch}%`);
+
+  function buildQuery(selectColumns) {
+    let query = client
+      .from('quizzes')
+      .select(selectColumns, {count: 'exact'})
+      .eq('status', 'published')
+      .eq('visibility', 'public')
+      .order('play_count', {ascending: false})
+      .order('created_at', {ascending: false})
+      .range(from, to);
+
+    if (categoryId && categoryId !== 'all') {
+      query = query.eq('category_id', categoryId);
+    }
+    if (language && language !== 'all') {
+      query = query.eq('language', language);
+    }
+    if (cleanSearch) {
+      query = query.or(`title.ilike.%${cleanSearch}%,description.ilike.%${cleanSearch}%`);
+    }
+    return query;
   }
 
-  const {data, count, error} = await query;
+  let {data, count, error} = await buildQuery(
+    'id, title, description, language, cover_image_url, visibility, status, question_count, play_count, plays_count, participants_count, likes_count, updated_at, category_id, categories(name), profiles(display_name, avatar_url)',
+  );
+
+  if (error && isMissingColumnError(error)) {
+    const fallback = await buildQuery(
+      'id, title, description, language, cover_image_url, visibility, status, question_count, play_count, updated_at, category_id, categories(name), profiles(display_name)',
+    );
+    data = fallback.data;
+    count = fallback.count;
+    error = fallback.error;
+  }
+
   if (error) {
     return {quizzes: [], totalCount: 0, error: formatSupabaseError(error, 'Could not load public quizzes.')};
   }
 
-  const quizzes = (data || []).map((row) => ({
-    id: row.id,
-    title: row.title,
-    description: row.description || '',
-    category: row.categories?.name || 'General',
-    categoryId: row.category_id,
-    language: row.language,
-    coverImage: row.cover_image_url || '',
-    visibility: row.visibility,
-    status: row.status,
-    author: row.profiles?.display_name || 'Creator',
-    questionCount: row.question_count || 0,
-    playCount: row.play_count || 0,
-    updatedAt: String(row.updated_at || '').slice(0, 10),
-  }));
+  const quizzes = (data || []).map((row) => {
+    const plays = Math.max(Number(row.plays_count || 0), Number(row.play_count || 0));
+    return {
+      id: row.id,
+      title: row.title,
+      description: row.description || '',
+      category: row.categories?.name || 'General',
+      categoryId: row.category_id,
+      language: row.language,
+      coverImage: row.cover_image_url || '',
+      visibility: row.visibility,
+      status: row.status,
+      author: row.profiles?.display_name || 'Creator',
+      authorAvatar: row.profiles?.avatar_url || '',
+      questionCount: row.question_count || 0,
+      playCount: plays,
+      playsCount: plays,
+      participantsCount: Number(row.participants_count || 0),
+      likesCount: Number(row.likes_count || 0),
+      updatedAt: String(row.updated_at || '').slice(0, 10),
+    };
+  });
 
   return {quizzes, totalCount: count ?? quizzes.length, error: null};
 }
@@ -83,11 +108,23 @@ export async function fetchPublicQuizForPlay(quizId) {
   const client = getSupabaseClient();
   if (!client) return {quiz: null, error: 'Supabase is not configured yet.'};
 
-  const {data: quiz, error: quizErr} = await client
+  let {data: quiz, error: quizErr} = await client
     .from('quizzes')
-    .select('id, title, description, language, cover_image_url, visibility, status, question_count, categories(name)')
+    .select(
+      'id, title, description, language, cover_image_url, visibility, status, question_count, play_count, plays_count, participants_count, likes_count, categories(name), profiles(display_name, avatar_url)',
+    )
     .eq('id', quizId)
     .maybeSingle();
+
+  if (quizErr && isMissingColumnError(quizErr)) {
+    const fallback = await client
+      .from('quizzes')
+      .select('id, title, description, language, cover_image_url, visibility, status, question_count, play_count, categories(name), profiles(display_name)')
+      .eq('id', quizId)
+      .maybeSingle();
+    quiz = fallback.data;
+    quizErr = fallback.error;
+  }
 
   if (quizErr || !quiz) {
     return {quiz: null, error: quizErr ? formatSupabaseError(quizErr) : 'Quiz not found or not accessible.'};
@@ -103,6 +140,8 @@ export async function fetchPublicQuizForPlay(quizId) {
     return {quiz: null, error: qErr ? formatSupabaseError(qErr) : 'This quiz has no playable questions yet.'};
   }
 
+  const plays = Math.max(Number(quiz.plays_count || 0), Number(quiz.play_count || 0));
+
   return {
     quiz: {
       id: quiz.id,
@@ -110,6 +149,12 @@ export async function fetchPublicQuizForPlay(quizId) {
       description: quiz.description || '',
       category: quiz.categories?.name || 'General',
       language: quiz.language,
+      author: quiz.profiles?.display_name || 'Creator',
+      authorAvatar: quiz.profiles?.avatar_url || '',
+      playCount: plays,
+      playsCount: plays,
+      participantsCount: Number(quiz.participants_count || 0),
+      likesCount: Number(quiz.likes_count || 0),
       questions: questions.map((q) => ({
         id: q.id,
         position: q.position,

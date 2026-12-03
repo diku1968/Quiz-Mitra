@@ -1,4 +1,5 @@
 import {CONFIG} from './config.js';
+import {incrementQuizParticipantCount, incrementQuizPlayCount} from './social-service.js';
 import {formatSupabaseError, getSupabaseClient, isSupabaseConfigured} from './supabase-client.js';
 
 const PLAYER_SESSION_KEY = 'quizmitra_live_player_session';
@@ -201,6 +202,9 @@ export async function createLiveGame(quizId) {
     };
   }
 
+  // Increment quiz plays counter (non-blocking)
+  incrementQuizPlayCount(quizId).catch(() => {});
+
   return {
     data: {
       game: {
@@ -368,6 +372,10 @@ export async function joinLiveGame({pin, nickname = '', reconnectToken = '', ava
     }
 
     player = insertRes.data;
+    // Increment quiz participants counter when a new player joins the lobby (non-blocking)
+    if (game.quiz_id) {
+      incrementQuizParticipantCount(game.quiz_id).catch(() => {});
+    }
   }
 
   // 4. Hydrate current question (if game already started) & live lobby roster

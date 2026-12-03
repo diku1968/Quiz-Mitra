@@ -2,6 +2,7 @@ import {CONFIG, getLanguageLabel} from '../core/config.js';
 import {$, clear, el} from '../core/dom.js';
 import {fetchCategories} from '../core/quiz-service.js';
 import {fetchPublicCatalog} from '../core/selfplay-service.js';
+import {fetchUserLikedQuizIds} from '../core/social-service.js';
 import {isSupabaseConfigured} from '../core/supabase-client.js';
 import {mountAppShell, renderQuizCard, renderSkeletonCards, renderStateBox} from '../core/ui.js';
 import {MOCK_CATEGORIES, MOCK_QUIZZES} from '../data/mock-data.js';
@@ -69,7 +70,7 @@ function renderLanguageTabs() {
   }
 }
 
-function renderCatalogView(quizzes, totalCount) {
+function renderCatalogView(quizzes, totalCount, likedIds = new Set()) {
   if (!resultsContainer) return;
   clear(resultsContainer);
   clear(paginationBar);
@@ -105,7 +106,7 @@ function renderCatalogView(quizzes, totalCount) {
 
   const grid = el('div', {className: 'grid-3'});
   for (const quiz of quizzes) {
-    grid.appendChild(renderQuizCard(quiz));
+    grid.appendChild(renderQuizCard(quiz, {liked: likedIds.has(String(quiz.id))}));
   }
   resultsContainer.appendChild(grid);
 
@@ -206,7 +207,8 @@ async function loadCatalog() {
       return;
     }
 
-    renderCatalogView(quizzes, totalCount);
+    const likedIds = await fetchUserLikedQuizIds(quizzes.map((q) => q.id));
+    renderCatalogView(quizzes, totalCount, likedIds);
     return;
   }
 
@@ -224,7 +226,9 @@ async function loadCatalog() {
   });
 
   const start = (state.page - 1) * CONFIG.PAGE_SIZE;
-  renderCatalogView(filtered.slice(start, start + CONFIG.PAGE_SIZE), filtered.length);
+  const pageItems = filtered.slice(start, start + CONFIG.PAGE_SIZE);
+  const likedIds = await fetchUserLikedQuizIds(pageItems.map((q) => q.id));
+  renderCatalogView(pageItems, filtered.length, likedIds);
 }
 
 searchInput?.addEventListener('input', (event) => {

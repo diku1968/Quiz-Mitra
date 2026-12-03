@@ -320,3 +320,46 @@ test('GitHub Pages Deployment: Supabase URL & publishable key fallback, relative
   assert.match(hostSrc, /Copy Join Link/);
   assert.match(hostSrc, /\.\/join\.html\?pin=/);
 });
+
+test('Kahoot Style & Social Engagement: 4-color option tiles, floating banner, response bars, direct likes & play/participant counters', () => {
+  const tokensCss = fs.readFileSync('css/tokens.css', 'utf8').toLowerCase();
+  assert.match(tokensCss, /#e21b3c/);
+  assert.match(tokensCss, /#1368ce/);
+  assert.match(tokensCss, /#d89e00/);
+  assert.match(tokensCss, /#26890c/);
+
+  const uiSrc = fs.readFileSync('js/core/ui.js', 'utf8');
+  assert.match(uiSrc, /KAHOOT_SHAPES/);
+  assert.match(uiSrc, /▲/);
+  assert.match(uiSrc, /◆/);
+  assert.match(uiSrc, /●/);
+  assert.match(uiSrc, /■/);
+  assert.match(uiSrc, /renderKahootQuestionBanner/);
+  assert.match(uiSrc, /renderKahootResponseBars/);
+  assert.match(uiSrc, /quiz-like-btn/);
+
+  const socialSrc = fs.readFileSync('js/core/social-service.js', 'utf8');
+  assert.match(socialSrc, /\.from\('quiz_likes'\)/);
+  assert.match(socialSrc, /\.from\('quizzes'\)/);
+  assert.match(socialSrc, /incrementQuizPlayCount/);
+  assert.match(socialSrc, /incrementQuizParticipantCount/);
+  assert.match(socialSrc, /toggleQuizLike/);
+
+  const gameServiceSrc = fs.readFileSync('js/core/game-service.js', 'utf8');
+  assert.match(gameServiceSrc, /incrementQuizPlayCount\(/);
+  assert.match(gameServiceSrc, /incrementQuizParticipantCount\(/);
+
+  const playSrc = fs.readFileSync('js/pages/play.js', 'utf8');
+  assert.match(playSrc, /incrementQuizPlayCount\(/);
+  assert.match(playSrc, /renderKahootQuestionBanner/);
+
+  const hostSrc = fs.readFileSync('js/pages/host.js', 'utf8');
+  assert.match(hostSrc, /renderKahootQuestionBanner/);
+  assert.match(hostSrc, /renderKahootResponseBars/);
+
+  const gameScreenSrc = fs.readFileSync('js/pages/game-screen.js', 'utf8');
+  assert.match(gameScreenSrc, /renderKahootQuestionBanner/);
+
+  assert.equal(fs.existsSync('supabase/migrations/202612020001_kahoot_social_engagement.sql'), true);
+});
+

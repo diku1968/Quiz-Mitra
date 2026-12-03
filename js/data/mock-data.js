@@ -30,6 +30,8 @@ export const MOCK_QUIZZES = [
     author: 'Dr. Kavita Rao',
     questionCount: 4,
     playCount: 342,
+    participantsCount: 1180,
+    likesCount: 94,
     updatedAt: '2026-11-24',
     questions: [
       {
@@ -103,6 +105,8 @@ export const MOCK_QUIZZES = [
     author: 'अमित शर्मा',
     questionCount: 3,
     playCount: 218,
+    participantsCount: 760,
+    likesCount: 68,
     updatedAt: '2026-11-22',
     questions: [
       {
@@ -162,6 +166,8 @@ export const MOCK_QUIZZES = [
     author: 'નેહા પટેલ',
     questionCount: 3,
     playCount: 194,
+    participantsCount: 640,
+    likesCount: 57,
     updatedAt: '2026-11-26',
     questions: [
       {
@@ -221,6 +227,8 @@ export const MOCK_QUIZZES = [
     author: 'Rohan Desai',
     questionCount: 3,
     playCount: 167,
+    participantsCount: 512,
+    likesCount: 49,
     updatedAt: '2026-11-25',
     questions: [
       {
@@ -252,6 +260,8 @@ export const MOCK_QUIZZES = [
     author: 'Meera Nair',
     questionCount: 4,
     playCount: 128,
+    participantsCount: 410,
+    likesCount: 36,
     updatedAt: '2026-11-20',
     questions: [],
   },
@@ -268,6 +278,8 @@ export const MOCK_QUIZZES = [
     author: 'ધર્મેશ જોશી',
     questionCount: 5,
     playCount: 152,
+    participantsCount: 495,
+    likesCount: 44,
     updatedAt: '2026-11-19',
     questions: [],
   },
@@ -284,6 +296,8 @@ export const MOCK_QUIZZES = [
     author: 'Preview Creator',
     questionCount: 6,
     playCount: 0,
+    participantsCount: 0,
+    likesCount: 0,
     updatedAt: '2026-11-28',
     questions: [],
   },

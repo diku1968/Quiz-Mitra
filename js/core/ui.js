@@ -2,6 +2,7 @@ import {getCurrentProfile, isAdminUser, isAuthAvailable, subscribeAuthState} fro
 import {CONFIG, getLanguageLabel} from './config.js';
 import {clear, el, safeImageUrl} from './dom.js';
 import {loadLocalPlayerAvatar} from './image-utils.js';
+import {toggleQuizLike} from './social-service.js';
 
 export function createAvatarNode({src = '', name = 'P', size = 'sm'} = {}) {
   const safeSrc = safeImageUrl(src);
@@ -32,12 +33,14 @@ export function createAvatarNode({src = '', name = 'P', size = 'sm'} = {}) {
   return wrap;
 }
 
-const TILE_SHAPES = [
-  {letter: 'A', shape: '●', label: 'Circle A'},
+export const KAHOOT_SHAPES = [
+  {letter: 'A', shape: '▲', label: 'Triangle A'},
   {letter: 'B', shape: '◆', label: 'Diamond B'},
-  {letter: 'C', shape: '⬡', label: 'Hexagon C'},
+  {letter: 'C', shape: '●', label: 'Circle C'},
   {letter: 'D', shape: '■', label: 'Square D'},
 ];
+
+const TILE_SHAPES = KAHOOT_SHAPES;
 
 function createBrandLogo(sizeClass = '') {
   const safeSrc = safeImageUrl(CONFIG.BRAND_LOGO_URL);
@@ -283,7 +286,7 @@ export function renderSkeletonCards(count = 3) {
   return grid;
 }
 
-export function renderQuizCard(quiz, {showHostAction = true, customActions = null} = {}) {
+export function renderQuizCard(quiz, {showHostAction = true, customActions = null, liked = false, onToggleLike = null} = {}) {
   const coverWrap = el('div', {className: 'quiz-cover-wrap'});
   const safeSrc = safeImageUrl(quiz.coverImage);
 
@@ -302,19 +305,94 @@ export function renderQuizCard(quiz, {showHostAction = true, customActions = nul
     });
     img.addEventListener('error', () => {
       img.remove();
-      coverWrap.appendChild(fallback);
+      coverWrap.insertBefore(fallback, coverWrap.firstChild);
     });
     coverWrap.appendChild(img);
   } else {
     coverWrap.appendChild(fallback);
   }
 
+  coverWrap.appendChild(
+    el('span', {className: 'quiz-cover-qcount', text: `${Number(quiz.questionCount || 0)} Qs`}),
+  );
+
   const metaLine = el('div', {className: 'meta-line'}, [
     el('span', {text: quiz.category}),
     el('span', {className: 'meta-sep', 'aria-hidden': 'true', text: '·'}),
     el('span', {text: getLanguageLabel(quiz.language)}),
-    el('span', {className: 'meta-sep', 'aria-hidden': 'true', text: '·'}),
-    el('span', {className: 'tabular-nums', text: `${quiz.questionCount} Qs`}),
+  ]);
+
+  const creatorRow = el('div', {className: 'quiz-creator-row'}, [
+    createAvatarNode({src: quiz.authorAvatar || '', name: quiz.author || 'Creator', size: 'xs'}),
+    el('span', {text: quiz.author || 'Creator'}),
+  ]);
+
+  const playsVal = Number(quiz.playsCount ?? quiz.playCount ?? 0);
+  const participantsVal = Number(quiz.participantsCount ?? 0);
+  let isLikedState = Boolean(liked);
+  let likesVal = Number(quiz.likesCount ?? 0);
+  let likeBusy = false;
+
+  const likeIcon = el('span', {'aria-hidden': 'true', text: isLikedState ? '♥' : '♡'});
+  const likeCountSpan = el('span', {text: likesVal.toLocaleString()});
+  const likeBtn = el(
+    'button',
+    {
+      type: 'button',
+      className: `quiz-like-btn${isLikedState ? ' is-liked' : ''}`,
+      'aria-pressed': String(isLikedState),
+      'aria-label': isLikedState ? `Unlike ${quiz.title}` : `Like ${quiz.title}`,
+      onClick: async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (likeBusy) return;
+        likeBusy = true;
+        likeBtn.disabled = true;
+
+        const prevLiked = isLikedState;
+        const prevCount = likesVal;
+        // Optimistic update
+        isLikedState = !prevLiked;
+        likesVal = Math.max(0, prevCount + (isLikedState ? 1 : -1));
+        likeBtn.classList.toggle('is-liked', isLikedState);
+        likeBtn.setAttribute('aria-pressed', String(isLikedState));
+        likeIcon.textContent = isLikedState ? '♥' : '♡';
+        likeCountSpan.textContent = likesVal.toLocaleString();
+
+        const res =
+          typeof onToggleLike === 'function'
+            ? await onToggleLike({quizId: quiz.id, currentlyLiked: prevLiked, currentLikesCount: prevCount})
+            : await toggleQuizLike({quizId: quiz.id, currentlyLiked: prevLiked, currentLikesCount: prevCount});
+
+        likeBusy = false;
+        likeBtn.disabled = false;
+
+        if (res?.error) {
+          isLikedState = prevLiked;
+          likesVal = prevCount;
+          showToast(res.error, 'error');
+        } else if (res) {
+          isLikedState = Boolean(res.liked);
+          likesVal = Number(res.likesCount ?? likesVal);
+        }
+
+        quiz.likesCount = likesVal;
+        likeBtn.classList.toggle('is-liked', isLikedState);
+        likeBtn.setAttribute('aria-pressed', String(isLikedState));
+        likeBtn.setAttribute('aria-label', isLikedState ? `Unlike ${quiz.title}` : `Like ${quiz.title}`);
+        likeIcon.textContent = isLikedState ? '♥' : '♡';
+        likeCountSpan.textContent = likesVal.toLocaleString();
+      },
+    },
+    [likeIcon, likeCountSpan],
+  );
+
+  const socialRow = el('div', {className: 'quiz-social-row'}, [
+    el('div', {className: 'quiz-social-metrics'}, [
+      el('span', {className: 'quiz-social-stat', text: `▶ ${playsVal.toLocaleString()} plays`}),
+      el('span', {className: 'quiz-social-stat', text: `👥 ${participantsVal.toLocaleString()} participants`}),
+    ]),
+    likeBtn,
   ]);
 
   const defaultActions = el('div', {className: 'cluster'}, [
@@ -330,12 +408,54 @@ export function renderQuizCard(quiz, {showHostAction = true, customActions = nul
       metaLine,
       el('h3', {className: 'quiz-card-title', text: quiz.title}),
       el('p', {className: 'quiz-card-desc', text: quiz.description}),
+      creatorRow,
+      socialRow,
       el('div', {className: 'quiz-card-footer'}, [
-        el('span', {className: 'text-muted', style: 'font-size: 0.8125rem;', text: `By ${quiz.author}`}),
+        el('span', {className: 'text-muted tabular-nums', style: 'font-size: 0.8125rem;', text: `${Number(quiz.questionCount || 0)} questions`}),
         customActions || defaultActions,
       ]),
     ]),
   ]);
+}
+
+export function renderKahootQuestionBanner(questionText) {
+  return el('div', {className: 'kahoot-question-banner'}, [
+    el('h2', {className: 'kahoot-question-text', text: questionText || ''}),
+  ]);
+}
+
+export function renderKahootResponseBars({options = [], distribution = null, correctId = ''} = {}) {
+  const counts = options.map((opt) => Number((distribution && distribution[opt.id]) || 0));
+  const maxCount = Math.max(1, ...counts);
+
+  return el(
+    'div',
+    {className: 'kahoot-response-bars', 'aria-label': 'Player answer distribution'},
+    options.map((opt, idx) => {
+      const shapeMeta = TILE_SHAPES[idx % TILE_SHAPES.length];
+      const count = counts[idx] || 0;
+      const isCorrect = Boolean(correctId && opt.id === correctId);
+      const heightPct = count > 0 ? Math.max(22, Math.round((count / maxCount) * 100)) : 14;
+
+      return el(
+        'div',
+        {className: `kahoot-bar-col${correctId && !isCorrect ? ' is-dimmed' : ''}`},
+        [
+          el('div', {className: 'kahoot-bar-count'}, [
+            isCorrect ? el('span', {'aria-label': 'Correct option', text: '✔'}) : null,
+            el('span', {text: String(count)}),
+          ]),
+          el('div', {className: 'kahoot-bar-track'}, [
+            el('div', {
+              className: `kahoot-bar-fill bar-${idx % 4}`,
+              style: `height: ${heightPct}%;`,
+            }),
+          ]),
+          el('div', {className: `kahoot-bar-base bar-${idx % 4}`, 'aria-hidden': 'true', text: shapeMeta.shape}),
+        ],
+      );
+    }),
+  );
 }
 
 export function createAnswerTile({index, text, selected = false, state = 'idle', disabled = false, onClick = null}) {
@@ -348,9 +468,9 @@ export function createAnswerTile({index, text, selected = false, state = 'idle',
 
   const statusTag =
     state === 'correct'
-      ? el('span', {className: 'tile-status-tag', text: 'CORRECT'})
+      ? el('span', {className: 'tile-status-tag is-check', 'aria-label': 'Correct answer', text: '✔'})
       : state === 'wrong'
-        ? el('span', {className: 'tile-status-tag', text: 'WRONG'})
+        ? el('span', {className: 'tile-status-tag is-cross', 'aria-label': 'Incorrect answer', text: '✖'})
         : selected && disabled
           ? el('span', {className: 'tile-status-tag', text: 'LOCKED'})
           : null;
@@ -365,8 +485,8 @@ export function createAnswerTile({index, text, selected = false, state = 'idle',
       onClick: disabled ? null : onClick,
     },
     [
-      el('span', {className: 'tile-marker', 'aria-hidden': 'true', text: `${meta.shape} ${meta.letter}`}),
-      el('span', {text}),
+      el('span', {className: 'tile-marker', 'aria-hidden': 'true', text: meta.shape}),
+      el('span', {className: 'tile-text', text}),
       statusTag,
     ],
   );
